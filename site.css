@@ -46,3 +46,6 @@ a.cat .d{align-self:start}
   a.cat .ic{width:60px;height:60px;font-size:30px}
 }
 @media (prefers-reduced-motion:reduce){ .here{animation:none;outline:6px solid var(--gold)} }
+
+/* 分類頁裡的小標（練習／小遊戲） */
+.sec{margin:6px 0 -6px;font-size:18px;font-weight:900;color:var(--soft)}

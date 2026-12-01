@@ -55,6 +55,9 @@ svg{display:block}
 .icon-btn svg{width:36px;height:36px}
 .icon-btn:active{transform:translate(2px,2px);box-shadow:none}
 .badge{border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:.15em .7em;font-size:clamp(20px,3.4vmin,28px);white-space:nowrap}
+.quit{font:inherit;font-size:clamp(16px,2.6vmin,20px);border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:.15em .6em;color:var(--ink);white-space:nowrap;min-height:44px}
+.quit.armed{background:#ffd3c4;border-color:#c2410c}
+#draw .quit{position:absolute;top:14px;left:16px}
 .backlink{position:absolute;top:14px;left:16px;font-size:18px;font-weight:800;color:var(--ink);text-decoration:none;
   border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:8px 14px}
 .title{font-size:clamp(34px,7vmin,58px);margin:0;letter-spacing:.04em;font-weight:400}
@@ -223,6 +226,7 @@ svg{display:block}
 </section>
 
 <section class="screen" id="draw">
+  <button class="quit" id="quitDraw" type="button"></button>
   <div class="draw-top">
     <div class="draw-head" id="drawTx"></div>
     <div class="clock" id="clock" role="timer" aria-label="剩下的時間">
@@ -251,7 +255,7 @@ svg{display:block}
   <div class="bar">
     <div class="me"><img id="meImg" alt="我的角色"></div>
     <div class="prompt" id="prompt"></div>
-    <div class="bar-r"><button class="tourbtn" id="tourBtn" type="button"><b aria-hidden="true">?</b><span id="tourTx"></span></button><div class="badge" id="lvPlay"></div></div>
+    <div class="bar-r"><button class="tourbtn" id="tourBtn" type="button"><b aria-hidden="true">?</b><span id="tourTx"></span></button><div class="badge" id="lvPlay"></div><button class="quit" id="quitPlay" type="button"></button></div>
   </div>
   <div class="stage">
     <div class="bookbox"><div class="tabs" id="tabs"></div><div class="book" id="book"></div></div>
@@ -283,6 +287,7 @@ svg{display:block}
   </div>
 </div>
 
+<script src="factory-demo.js"></script>
 <script>
 (function(){
 /* ---------- 設定：網址參數（老師用 divmake-qr.html 產生 QR Code，和乘法工廠一樣）----------
@@ -297,16 +302,19 @@ let TABLES = (Q.get('t') || '2,5').split(',').map(Number).filter(x => x >= 1 && 
 TABLES = [...new Set(TABLES)].sort((a,b) => a-b); if (!TABLES.length) TABLES = [2,5];
 let [MLO, MHI] = (Q.get('m') || '2-9').split('-').map(Number);
 if (!(MLO >= 1 && MLO <= 9)) MLO = 2; if (!(MHI >= 1 && MHI <= 9)) MHI = 9; if (MHI < MLO) [MLO, MHI] = [MHI, MLO];
+const DEMO = Q.get('demo') === '1';   /* 動畫說明：divmake-qr.html 嵌進來播放，手指自己操作，旁邊有字幕 */
 const VIEW = ['plate','row','mix'].includes(Q.get('v')) ? Q.get('v') : 'mix';
 const MULTS = Array.from({length: MHI - MLO + 1}, (_,i) => MLO + i);
 const COLORS = ['#7a4a24','#2b2b2b','#e0584a','#3a6fd8','#f2b33d'];
 
 /* ---------- 注音（同 mulpic.html、make10.html 的做法）---------- */
 const WORDS = {
-  '一個':'ㄧˊ ˙ㄍㄜ', '角色':'ㄐㄧㄠˇ ㄙㄜˋ', '數字':'ㄕㄨˋ ㄗˋ', '重畫':'ㄔㄨㄥˊ ㄏㄨㄚˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ',
+  '一個':'ㄧˊ ˙ㄍㄜ', '蓋子':'ㄍㄞˋ ˙ㄗ', '自動':'ㄗˋ ㄉㄨㄥˋ', '角色':'ㄐㄧㄠˇ ㄙㄜˋ', '數字':'ㄕㄨˋ ㄗˋ', '重畫':'ㄔㄨㄥˊ ㄏㄨㄚˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ',
   '跳著':'ㄊㄧㄠˋ ˙ㄓㄜ', '盤子':'ㄆㄢˊ ˙ㄗ', '空格':'ㄎㄨㄥˋ ㄍㄜˊ', '數數':'ㄕㄨˇ ㄕㄨˇ', '卡片':'ㄎㄚˇ ㄆㄧㄢˋ', '知道':'ㄓ ㄉㄠˋ',
 };
 const ZY = {
+  '先':'ㄒㄧㄢ','自':'ㄗˋ','己':'ㄐㄧˇ','直':'ㄓˊ','完':'ㄨㄢˊ','猜':'ㄘㄞ','動':'ㄉㄨㄥˋ','錯':'ㄘㄨㄛˋ','現':'ㄒㄧㄢˋ','提':'ㄊㄧˊ','示':'ㄕˋ',
+  '只':'ㄓˇ','三':'ㄙㄢ','秒':'ㄇㄧㄠˇ','打':'ㄉㄚˇ','翻':'ㄈㄢ','怎':'ㄗㄣˇ','麼':'˙ㄇㄜ','說':'ㄕㄨㄛ','明':'ㄇㄧㄥˊ',
   '時':'ㄕˊ','間':'ㄐㄧㄢ','到':'ㄉㄠˋ',
   '我':'ㄨㄛˇ','的':'˙ㄉㄜ','工':'ㄍㄨㄥ','廠':'ㄔㄤˇ','開':'ㄎㄞ','始':'ㄕˇ','第':'ㄉㄧˋ','級':'ㄐㄧˊ','畫':'ㄏㄨㄚˋ','一':'ㄧ',
   '個':'ㄍㄜˋ','你':'ㄋㄧˇ','好':'ㄏㄠˇ','了':'˙ㄌㄜ','選':'ㄒㄩㄢˇ','張':'ㄓㄤ','卡':'ㄎㄚˇ','再':'ㄗㄞˋ','有':'ㄧㄡˇ','幾':'ㄐㄧˇ',
@@ -318,6 +326,7 @@ const ZY = {
   '片':'ㄆㄧㄢˋ','色':'ㄙㄜˋ','角':'ㄐㄧㄠˇ','分':'ㄈㄣ','導':'ㄉㄠˇ','覽':'ㄌㄢˇ','步':'ㄅㄨˋ','上':'ㄕㄤˋ','不':'ㄅㄨˋ','知':'ㄓ','道':'ㄉㄠˋ',
   '去':'ㄑㄩˋ','流':'ㄌㄧㄡˊ','星':'ㄒㄧㄥ','雨':'ㄩˇ','就':'ㄐㄧㄡˋ','這':'ㄓㄜˋ','是':'ㄕˋ',
   '出':'ㄔㄨ','式':'ㄕˋ','寫':'ㄒㄧㄝˇ','在':'ㄗㄞˋ','面':'ㄇㄧㄢˋ','答':'ㄉㄚˊ','案':'ㄢˋ','確':'ㄑㄩㄝˋ','定':'ㄉㄧㄥˋ',
+  '離':'ㄌㄧˊ','按':'ㄢˋ',
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -596,7 +605,7 @@ function startRound(){
   stopTimers(); collected = new Set(); cur = null; phase = 'pick'; misses = 0; tab = TABLES[0];
   renderTabs(); renderBook(); clearAll(); $('#again').style.display = 'none';
   show('play'); say('選一張數字卡');
-  if (window.Tour) later(() => { if (phase === 'pick' && !collected.size) Tour.auto('divmake', TOUR(), TOUR_OPT); }, 400);
+  if (window.Tour && !DEMO) later(() => { if (phase === 'pick' && !collected.size) Tour.auto('divmake', TOUR(), TOUR_OPT); }, 400);
 }
 function startFill(s){ phase = 'fill'; pile.classList.add('go'); say(s); }
 book.addEventListener('click', e => {
@@ -687,6 +696,43 @@ $('#playAgain').addEventListener('click', () => { $('#doneBox').classList.remove
 $('#again').addEventListener('click', startRound);
 $('#redraw').addEventListener('click', () => { $('#doneBox').classList.remove('show'); stopTimers(); goDraw(); });
 $('#goStart').addEventListener('click', () => { pop(600); goDraw(); });
+/* 遊戲中的出口（手冊：學生要有出口）：連按兩下才離開，第一下變成「再按一次離開」，3 秒沒按就恢復；
+   離開回到開始畫面（角色和收集到的卡片不保留） */
+let quitArm = 0;
+const quitBtns = ['#quitDraw', '#quitPlay'];
+function disarmQuit(){ clearTimeout(quitArm); quitArm = 0; quitBtns.forEach(q => { put(q, '← 離開'); $(q).classList.remove('armed'); }); }
+quitBtns.forEach(q => $(q).addEventListener('click', () => {
+  if (!quitArm){ quitBtns.forEach(x => { put(x, '再按一次離開'); $(x).classList.add('armed'); }); quitArm = setTimeout(disarmQuit, 3000); return; }
+  disarmQuit(); stopTimers(); stopDrawTimer(); $('#doneBox').classList.remove('show'); phase = 'pick'; show('start');
+}));
+disarmQuit();
+
+/* ---------- 動畫說明（?demo=1，共用 factory-demo.js）：divmake-qr.html 嵌進來播放 ---------- */
+if (DEMO && window.FactoryDemo) FactoryDemo({name:'除法工廠', LV, T, stopDrawTimer,
+    draw: {cv, ctx, color: () => color, grow, stroke: () => { strokes++; $('#doneDraw').disabled = false; }},
+    reset: () => { $('#doneBox').classList.remove('show'); stopTimers(); stopDrawTimer(); show('start'); },
+    finish: () => { stopTimers(); clearAll(); phase = 'done'; misses = 1; openDone(); if ($('#goMeteor')) $('#goMeteor').hidden = true; },
+  play: async h => {
+    const b = Math.min(MHI, Math.max(MLO, 4)), wrongK = b < 9 ? b + 1 : b - 1, key = k => pad.querySelector(`[data-k="${k}"]`);
+    await h.tap(book.querySelector(`.card[data-b="${b}"]`)); await h.wait(700);
+    if (LV === 1){
+      await h.say('點上面的角色，每次有一盤放好', 1200);
+      while (cur && cur.pile && phase === 'fill'){ await h.tap(pile); await h.wait(250); }
+      await h.wait(900);
+      await h.say('放完了，有幾盤？點數字', 1200);
+      await h.tap(key(b));
+    } else if (LV === 2){
+      await h.say('先猜有幾盤，點數字', 1600);
+      await h.tap(key(b));
+      await h.say('猜對了，會自動分好', 2600);
+    } else {
+      await h.say(LV === 3 ? '看圖，空格要填幾？' : LV === 4 ? '圖只出現三秒，要記住' : '只有算式，想一想', LV === 4 ? 3200 : 2000);
+      await h.tap(key(wrongK)); await h.wait(800);
+      await h.say(LV === 3 ? '答錯了，會出現提示' : '答錯了，會打開蓋子', 2600);
+      await h.tap(key(b));
+    }
+  },
+});
 window.__ok = true;
 window.addEventListener('resize', () => { if (cur && groups.children.length){ layout(); } });
 })();

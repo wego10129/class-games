@@ -36,6 +36,7 @@ button{font-family:inherit;color:var(--ink)}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .btn.primary{background:var(--hl)}
 .btn.sm{font-size:14px;padding:4px 12px}
+.btn.armed{background:#FFD3C4;border-color:#C2410C}
 .card{background:var(--card);border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:16px}
 .top{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px}
@@ -153,11 +154,11 @@ b.bx{border-style:solid;font-weight:inherit}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tag">+−×÷</span><h1>算數流星雨</h1><span class="ver" id="ver">v1.3</span></div>
+    <div class="brand"><span class="tag">+−×÷</span><h1>算數流星雨</h1><span class="ver" id="ver">v1.4</span></div>
     <div class="hud" id="hud" hidden></div>
     <div class="row" style="justify-content:flex-end">
-      <a class="btn sm" id="backBtn" href="cat-tablet.html#meteor-math">← 回到上一頁</a>
-      <button class="btn sm" id="quitBtn" type="button" hidden>結束這一局</button>
+      <a class="btn sm" id="backBtn" href="index.html">← 回到上一頁</a>
+      <button class="btn sm" id="quitBtn" type="button" hidden>← 回到關卡選單</button>
     </div>
   </header>
 
@@ -208,6 +209,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 /* ---------- 題目 ---------- */
 const add = (a, b) => ({t: `${a} + ${b}`, a: a + b});
 const sub = (a, b) => ({t: `${a} − ${b}`, a: a - b});
+const mul = (a, b) => ({t: `${a} × ${b}`, a: a * b});
 const TOPICS = {
   add10:{name:'10以內的加法', eg:'3 + 5', gen(){ const s = ri(2, 10), a = ri(1, s - 1); return add(a, s - a); }},
   sub10:{name:'10以內的減法', eg:'9 − 4', gen(){ const a = ri(2, 10), b = ri(1, a - 1); return sub(a, b); }},
@@ -230,11 +232,33 @@ const TOPICS = {
     if (Math.random() < .7){ const a = ri(11, 18), b = ri(a % 10 + 1, 9); return sub(a, b); }
     const a = ri(11, 19), b = ri(1, a % 10); return sub(a, b); }},
   mix20:{name:'20以內加減混合', eg:'9 + 6、14 − 7', gen(){ return Math.random() < .5 ? TOPICS.add20.gen() : TOPICS.sub20.gen(); }},
+  /* 九九乘法：被乘數 × 乘數，乘數 2～9（同課本「乘法（一）」2、4、5、8，「乘法（二）」3、6、7、9） */
+  mul1:{name:'乘法（一）2、4、5、8', eg:'4 × 3、5 × 7', gen(){ return mul(pick([2,4,5,8]), ri(2, 9)); }},
+  mul2:{name:'乘法（二）3、6、7、9', eg:'6 × 4、9 × 7', gen(){ return mul(pick([3,6,7,9]), ri(2, 9)); }},
+  mul9:{name:'九九乘法 2～9', eg:'7 × 8、3 × 6', gen(){ return mul(ri(2, 9), ri(2, 9)); }},
 };
 
 /* 首頁的題目分組（一列一組）；short＝在組裡顯示的短名稱，name＝完整名稱（開始前、結果頁用） */
-const GROUPS = [['10以內', ['add10','sub10','mix10','make10']], ['20以內', ['add20','sub20','mix20']], ['乘除', ['div']]];
+/* 先選單元（分類頁）再進流星雨：網址 ?unit=addsub｜mul｜div，只列出那個單元的題目（2026-12-01 老師決定「學科導向」） */
+const UNITS = {
+  addsub:{name:'加減法流星雨', tag:'+−', back:'cat-addsub.html#meteor-add', groups:[['10以內', ['add10','sub10','mix10','make10']], ['20以內', ['add20','sub20','mix20']]]},
+  mul:   {name:'乘法流星雨',   tag:'×',  back:'cat-mul.html#meteor-mul',   groups:[['九九乘法', ['mul1','mul2','mul9']]]},
+  div:   {name:'除法流星雨',   tag:'÷',  back:'cat-div.html#meteor-div',   groups:[['除法', ['div']]]},
+};
+const QS = new URLSearchParams(location.search);
+let UNIT = UNITS[QS.get('unit')] ? QS.get('unit') : null;
+/* 舊網址 ?topic=make10（湊十工廠、除法工廠的「去玩流星雨」）：看題目屬於哪個單元 */
+if (!UNIT && QS.get('topic')) UNIT = Object.keys(UNITS).find(u => UNITS[u].groups.some(g => g[1].includes(QS.get('topic')))) || null;
+/* 沒有指定單元（很舊的網址）：全部列出來 */
+const GROUPS = UNIT ? UNITS[UNIT].groups : [['10以內', ['add10','sub10','mix10','make10']], ['20以內', ['add20','sub20','mix20']], ['乘法', ['mul1','mul2','mul9']], ['除法', ['div']]];
+const UNIT_TOPICS = GROUPS.flatMap(g => g[1]);
+if (UNIT){
+  document.title = UNITS[UNIT].name;
+  document.querySelector('.brand h1').textContent = UNITS[UNIT].name;
+  document.querySelector('.brand .tag').textContent = UNITS[UNIT].tag;
+}
 Object.assign(TOPICS.add10, {short:'加法'}); Object.assign(TOPICS.sub10, {short:'減法'}); Object.assign(TOPICS.mix10, {short:'加減混合'});
+Object.assign(TOPICS.mul1, {short:'乘法（一）', eg:'2、4、5、8 的乘法'}); Object.assign(TOPICS.mul2, {short:'乘法（二）', eg:'3、6、7、9 的乘法'}); Object.assign(TOPICS.mul9, {short:'2～9 全部', eg:'7 × 8、3 × 6'});
 Object.assign(TOPICS.add20, {short:'加法'}); Object.assign(TOPICS.sub20, {short:'減法'}); Object.assign(TOPICS.mix20, {short:'加減混合'});
 
 /* ---------- 等級 ----------
@@ -280,13 +304,17 @@ const recOf = (tp, lv) => ((REC[tp] || {})[lv]) || {stars:0, plays:0};
 let topic = 'add10';
 try{ topic = localStorage.getItem(STORE + '-topic') || 'add10'; }catch(e){}
 /* 網址可以指定題型，例如湊十工廠的「去玩流星雨」：meteor-math.html?topic=make10 */
-const urlTopic = new URLSearchParams(location.search).get('topic');
-if (TOPICS[urlTopic]){ topic = urlTopic; try{ localStorage.setItem(STORE + '-topic', topic); }catch(e){} }
-if (!TOPICS[topic]) topic = 'add10';
+const urlTopic = QS.get('topic');
+if (TOPICS[urlTopic] && UNIT_TOPICS.includes(urlTopic)){ topic = urlTopic; try{ localStorage.setItem(STORE + '-topic', topic); }catch(e){} }
+/* 每個單元記住自己上次選的題目 */
+if (UNIT){ try{ const t = localStorage.getItem(STORE + '-topic-' + UNIT); if (!TOPICS[urlTopic] && UNIT_TOPICS.includes(t)) topic = t; }catch(e){} }
+if (!UNIT_TOPICS.includes(topic)) topic = UNIT_TOPICS[0];
+const saveTopic = () => { try{ localStorage.setItem(STORE + '-topic', topic); if (UNIT) localStorage.setItem(STORE + '-topic-' + UNIT, topic); }catch(e){} };
+saveTopic();
+if (UNIT) $('#backBtn').href = UNITS[UNIT].back;
 /* 從湊十工廠、除法工廠過來的：「回到上一頁」用瀏覽器的上一頁，孩子畫的角色還在 */
 if (/(make10|divmake)\.html/.test(document.referrer)) $('#backBtn').addEventListener('click', e => { e.preventDefault(); history.back(); });
 /* 從除法分類過來的：回到除法分類 */
-if (/cat-div\.html/.test(document.referrer)) $('#backBtn').href = 'cat-div.html#meteor-div';
 const qH = q => q.h || q.t;                        /* 流星上的算式（湊十有空格方框） */
 const qDone = q => q.done || `${q.t} = ${q.a}`;    /* 打碎或掉下來時，顯示有答案的算式 */
 const starHTML = n => [1,2,3].map(i => `<span class="${i <= n ? '' : 'off'}">★</span>`).join('');
@@ -302,7 +330,7 @@ function drawHome(){
 }
 $('#topics').addEventListener('click', e => {
   const b = e.target.closest('[data-tp]'); if (!b) return;
-  topic = b.dataset.tp; try{ localStorage.setItem(STORE + '-topic', topic); }catch(err){}
+  topic = b.dataset.tp; saveTopic();
   drawHome();
 });
 $('#levels').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) start(b.dataset.lv); });
@@ -310,7 +338,7 @@ $('#levels').addEventListener('click', e => { const b = e.target.closest('[data-
 function show(id){
   for (const s of ['home','play','result']) $('#' + s).hidden = s !== id;
   const playing = id === 'play';
-  $('#hud').hidden = !playing; $('#quitBtn').hidden = !playing; $('#backBtn').hidden = playing;
+  disarmQuit(); $('#hud').hidden = !playing; $('#quitBtn').hidden = !playing; $('#backBtn').hidden = playing;
   $('#ver').hidden = playing;
 }
 
@@ -468,18 +496,20 @@ function pause(){
   if (!G || !G.run || G.paused || G.ended) return;
   G.paused = true;
   cover(`<h2>休息一下</h2><p>流星停住了。</p><button type="button" class="btn primary" id="resumeBtn" style="font-size:22px;padding:10px 26px">點這裡繼續</button>`);
-  $('#resumeBtn').addEventListener('click', () => { cover(''); G.paused = false; G.prev = performance.now(); });
+  $('#resumeBtn').addEventListener('click', () => countdown(() => { G.paused = false; G.prev = performance.now(); }));
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
+/* 遊戲中的出口：連按兩下才離開（第一下變成「再按一次離開」，3 秒沒按就恢復），避免誤按 */
+let quitArm = 0;
+function disarmQuit(){ clearTimeout(quitArm); quitArm = 0; $('#quitBtn').textContent = '← 回到關卡選單'; $('#quitBtn').classList.remove('armed'); }
 $('#quitBtn').addEventListener('click', () => {
   if (!G) return;
-  if (!G.run){ stop(); G = null; drawHome(); show('home'); return; }
-  pause();
-  if (!G.paused) return;
-  cover(`<h2>要結束這一局嗎？</h2><div class="row"><button type="button" class="btn primary" id="keepBtn" style="font-size:20px">繼續玩</button><button type="button" class="btn" id="stopBtn" style="font-size:20px">結束，回選單</button></div>`);
-  $('#keepBtn').addEventListener('click', () => { cover(''); G.paused = false; G.prev = performance.now(); });
-  $('#stopBtn').addEventListener('click', () => { stop(); G = null; drawHome(); show('home'); });
+  if (!quitArm && G.run){
+    $('#quitBtn').textContent = '再按一次離開（這一局不算）'; $('#quitBtn').classList.add('armed');
+    quitArm = setTimeout(disarmQuit, 3000); return;
+  }
+  disarmQuit(); stop(); G = null; drawHome(); show('home');
 });
 function stop(){ if (!G) return; G.ended = true; cancelAnimationFrame(G.raf); clearTimeout(G.badT); $('#layer').innerHTML = ''; cover(''); }
 
