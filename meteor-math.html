@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="加減法流星雨">
+<meta name="apple-mobile-web-app-title" content="算數流星雨">
 <meta name="theme-color" content="#E3EDF2">
-<title>加減法流星雨</title>
+<title>算數流星雨</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
 <style>
-/* 改編自 info-class「字母流星雨」：流星上是加減法算式，在平板上用數字鍵盤點答案打碎流星 */
+/* 改編自 info-class「字母流星雨」：流星上是算式（加減法、湊十、除法填空），在平板上用數字鍵盤點答案打碎流星 */
 :root{
   --paper:#E3EDF2; --grid:#D0DEE6; --ink:#1B2836; --ink-soft:#4C5D6E; --card:#FFFFFF; --wash:#F3F7FA;
   --hl:#FFE066; --gold:#F2B400; --mid:#B07D00; --good:#1FA963; --bad:#E5484D; --blue:#3A9FEF; --dim:#D9E1E8;
@@ -57,11 +57,15 @@ main>section{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
 .lead{font-weight:700;color:var(--ink-soft)}
 .step{display:flex;align-items:center;gap:8px;font:700 22px var(--f-display)}
 .step i{font:600 18px var(--f-num);font-style:normal;background:var(--ink);color:#fff;border-radius:999px;width:30px;height:30px;display:grid;place-items:center}
-.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.topic{display:grid;gap:2px;text-align:left;cursor:pointer;background:var(--card);border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:10px 14px;font:inherit;min-height:84px}
-.topic b{font:900 21px var(--f-body)}
+.topics{display:grid;gap:10px}
+.tgroup{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:10px}
+.tgroup>h3{font:700 19px var(--f-display);color:var(--ink-soft);margin:0}
+.tgroup .row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:560px){ .tgroup{grid-template-columns:1fr;gap:4px} .tgroup .row4{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.topic{display:grid;gap:0;text-align:left;cursor:pointer;background:var(--card);border:3px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);padding:6px 12px;font:inherit;min-height:60px;align-content:center}
+.topic b{font:900 20px var(--f-body)}
 .topic small{font-size:14px;color:var(--ink-soft);font-weight:700}
-.topic .eg{font:600 18px var(--f-num);color:var(--ink-soft)}
+.topic .eg{font:600 16px var(--f-num);color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topic.on{background:#FFF6C7;border-color:var(--ink);box-shadow:0 0 0 4px var(--gold),4px 4px 0 var(--ink)}
 .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .level{display:grid;gap:4px;text-align:left;cursor:pointer;background:var(--card);border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:0 0 12px;overflow:hidden;font:inherit;min-height:120px}
@@ -149,7 +153,7 @@ b.bx{border-style:solid;font-weight:inherit}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tag">+−</span><h1>加減法流星雨</h1><span class="ver" id="ver">v1.2</span></div>
+    <div class="brand"><span class="tag">+−×÷</span><h1>算數流星雨</h1><span class="ver" id="ver">v1.3</span></div>
     <div class="hud" id="hud" hidden></div>
     <div class="row" style="justify-content:flex-end">
       <a class="btn sm" id="backBtn" href="cat-tablet.html#meteor-math">← 回到上一頁</a>
@@ -160,7 +164,7 @@ b.bx{border-style:solid;font-weight:inherit}
   <main>
     <!-- 首頁 -->
     <section id="home">
-      <p class="lead">流星上有加減法算式，在流星掉到地上以前，用數字鍵盤點出答案，就能打碎它！</p>
+      <p class="lead">流星掉到地上以前，用數字鍵盤點出答案，就能打碎它！</p>
       <div class="step"><i>1</i>選題目</div>
       <div class="topics" id="topics"></div>
       <div class="step"><i>2</i>選等級，開始玩</div>
@@ -209,7 +213,7 @@ const TOPICS = {
   sub10:{name:'10以內的減法', eg:'9 − 4', gen(){ const a = ri(2, 10), b = ri(1, a - 1); return sub(a, b); }},
   mix10:{name:'10以內加減混合', eg:'6 + 3、8 − 5', gen(){ return Math.random() < .5 ? TOPICS.add10.gen() : TOPICS.sub10.gen(); }},
   /* 湊十：答案都是 1～9。四成 n + □ = 10、兩成 □ + n = 10、四成 10 − n = □；空格畫成方框（同湊十工廠） */
-  make10:{name:'湊十', eg:'4 + □ = 10、10 − 3', gen(){
+  make10:{name:'湊十', eg:'4 + □ = 10', gen(){
     const n = ri(1, 9), a = 10 - n, r = Math.random(), B = '<span class="bx"></span>', D = `<b class="bx">${a}</b>`;
     if (r < .4) return {t:`${n} + □ = 10`, h:`${n} + ${B} = 10`, done:`${n} + ${D} = 10`, a};
     if (r < .6) return {t:`□ + ${n} = 10`, h:`${B} + ${n} = 10`, done:`${D} + ${n} = 10`, a};
@@ -227,6 +231,11 @@ const TOPICS = {
     const a = ri(11, 19), b = ri(1, a % 10); return sub(a, b); }},
   mix20:{name:'20以內加減混合', eg:'9 + 6、14 − 7', gen(){ return Math.random() < .5 ? TOPICS.add20.gen() : TOPICS.sub20.gen(); }},
 };
+
+/* 首頁的題目分組（一列一組）；short＝在組裡顯示的短名稱，name＝完整名稱（開始前、結果頁用） */
+const GROUPS = [['10以內', ['add10','sub10','mix10','make10']], ['20以內', ['add20','sub20','mix20']], ['乘除', ['div']]];
+Object.assign(TOPICS.add10, {short:'加法'}); Object.assign(TOPICS.sub10, {short:'減法'}); Object.assign(TOPICS.mix10, {short:'加減混合'});
+Object.assign(TOPICS.add20, {short:'加法'}); Object.assign(TOPICS.sub20, {short:'減法'}); Object.assign(TOPICS.mix20, {short:'加減混合'});
 
 /* ---------- 等級 ----------
    time＝流星從天上掉到地上要幾秒（每一小關一個數字，越後面越快）；multi＝同時最多幾顆流星；gap＝兩顆流星之間至少隔幾秒 */
@@ -283,8 +292,8 @@ const qDone = q => q.done || `${q.t} = ${q.a}`;    /* 打碎或掉下來時，�
 const starHTML = n => [1,2,3].map(i => `<span class="${i <= n ? '' : 'off'}">★</span>`).join('');
 
 function drawHome(){
-  $('#topics').innerHTML = Object.entries(TOPICS).map(([k, t]) =>
-    `<button type="button" class="topic${k === topic ? ' on' : ''}" data-tp="${k}" aria-pressed="${k === topic}"><b>${t.name}</b><span class="eg">${t.eg}</span></button>`).join('');
+  $('#topics').innerHTML = GROUPS.map(([g, list]) => `<div class="tgroup"><h3>${g}</h3><div class="row4">` + list.map(k => { const t = TOPICS[k];
+    return `<button type="button" class="topic${k === topic ? ' on' : ''}" data-tp="${k}" aria-pressed="${k === topic}"><b>${t.short || t.name}</b><span class="eg">${t.eg}</span></button>`; }).join('') + '</div></div>').join('');
   $('#levels').innerHTML = Object.entries(LEVELS).map(([k, L]) => {
     const r = recOf(topic, k);
     return `<button type="button" class="level" data-lv="${k}"><span class="band" style="background:${L.color}"></span><b>${L.name}</b>
