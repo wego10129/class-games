@@ -96,6 +96,8 @@ main>section{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
 @keyframes poof{to{transform:scale(1.7) rotate(25deg);opacity:0}}
 @keyframes poofeq{to{transform:scale(1.2);opacity:0}}
 .eq{font:600 clamp(28px,5.4vh,46px)/1.1 var(--f-num);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:2px 14px;margin-bottom:4px;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bx{display:inline-block;min-width:1.05em;height:1.05em;border:3px dashed currentColor;border-radius:8px;vertical-align:-.14em;text-align:center;line-height:.95;margin:0 .04em}
+b.bx{border-style:solid;font-weight:inherit}
 .eq.hit{background:#DDF5E7;border-color:var(--good);color:var(--good)}
 .eq.match{box-shadow:0 0 0 4px var(--hl),0 4px 0 rgba(0,0,0,.25)}
 .landed{position:absolute;z-index:6;transform:translateX(-50%);font:600 clamp(26px,4.6vh,40px) var(--f-num);background:#FFF1F1;color:var(--bad);border:3px solid var(--bad);border-radius:14px;padding:0 12px;white-space:nowrap;pointer-events:none;animation:landed 2.4s forwards}
@@ -147,7 +149,7 @@ main>section{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tag">+−</span><h1>加減法流星雨</h1><span class="ver" id="ver">v1.0</span></div>
+    <div class="brand"><span class="tag">+−</span><h1>加減法流星雨</h1><span class="ver" id="ver">v1.1</span></div>
     <div class="hud" id="hud" hidden></div>
     <div class="row" style="justify-content:flex-end">
       <a class="btn sm" id="backBtn" href="cat-tablet.html#meteor-math">← 回到上一頁</a>
@@ -206,6 +208,12 @@ const TOPICS = {
   add10:{name:'10以內的加法', eg:'3 + 5', gen(){ const s = ri(2, 10), a = ri(1, s - 1); return add(a, s - a); }},
   sub10:{name:'10以內的減法', eg:'9 − 4', gen(){ const a = ri(2, 10), b = ri(1, a - 1); return sub(a, b); }},
   mix10:{name:'10以內加減混合', eg:'6 + 3、8 − 5', gen(){ return Math.random() < .5 ? TOPICS.add10.gen() : TOPICS.sub10.gen(); }},
+  /* 湊十：答案都是 1～9。四成 n + □ = 10、兩成 □ + n = 10、四成 10 − n = □；空格畫成方框（同湊十工廠） */
+  make10:{name:'湊十', eg:'4 + □ = 10、10 − 3', gen(){
+    const n = ri(1, 9), a = 10 - n, r = Math.random(), B = '<span class="bx"></span>', D = `<b class="bx">${a}</b>`;
+    if (r < .4) return {t:`${n} + □ = 10`, h:`${n} + ${B} = 10`, done:`${n} + ${D} = 10`, a};
+    if (r < .6) return {t:`□ + ${n} = 10`, h:`${B} + ${n} = 10`, done:`${D} + ${n} = 10`, a};
+    return {t:`10 − ${n} = □`, h:`10 − ${n} = ${B}`, done:`10 − ${n} = ${D}`, a}; }},
   /* 20以內：七成是進位／退位的題目，三成是十幾加減個位（不進位、不退位） */
   add20:{name:'20以內的加法', eg:'8 + 7、12 + 5', gen(){
     if (Math.random() < .7){ const a = ri(2, 9), b = ri(Math.max(2, 11 - a), 9); return add(a, b); }
@@ -258,7 +266,14 @@ const saveRec = () => { try{ localStorage.setItem(STORE, JSON.stringify(REC)); }
 const recOf = (tp, lv) => ((REC[tp] || {})[lv]) || {stars:0, plays:0};
 let topic = 'add10';
 try{ topic = localStorage.getItem(STORE + '-topic') || 'add10'; }catch(e){}
+/* 網址可以指定題型，例如湊十工廠的「去玩流星雨」：meteor-math.html?topic=make10 */
+const urlTopic = new URLSearchParams(location.search).get('topic');
+if (TOPICS[urlTopic]){ topic = urlTopic; try{ localStorage.setItem(STORE + '-topic', topic); }catch(e){} }
 if (!TOPICS[topic]) topic = 'add10';
+/* 從湊十工廠過來的：「回到上一頁」用瀏覽器的上一頁，孩子畫的角色還在 */
+if (/make10\.html/.test(document.referrer)) $('#backBtn').addEventListener('click', e => { e.preventDefault(); history.back(); });
+const qH = q => q.h || q.t;                        /* 流星上的算式（湊十有空格方框） */
+const qDone = q => q.done || `${q.t} = ${q.a}`;    /* 打碎或掉下來時，顯示有答案的算式 */
 const starHTML = n => [1,2,3].map(i => `<span class="${i <= n ? '' : 'off'}">★</span>`).join('');
 
 function drawHome(){
@@ -294,7 +309,7 @@ function start(lv){
   show('play');
   setTheme(1); hud();
   const per = Math.ceil(L.goal / L.time.length);
-  cover(`<h2>${TOPICS[topic].name}・${L.name}</h2><p>流星上有算式，算出答案後，用右邊的數字鍵盤點出來就能打碎它（不用按確定）。<br>打碎 ${L.goal} 顆就過關；流星掉到地上會扣 1 條命，點錯不扣命。</p><button type="button" class="btn primary" id="goBtn" style="font-size:22px;padding:10px 26px">開始！</button>`);
+  cover(`<h2>${TOPICS[topic].name}・${L.name}</h2><p>流星上有算式，算出${topic === 'make10' ? '方框裡的數' : '答案'}後，用右邊的數字鍵盤點出來就能打碎它（不用按確定）。<br>打碎 ${L.goal} 顆就過關；流星掉到地上會扣 1 條命，點錯不扣命。</p><button type="button" class="btn primary" id="goBtn" style="font-size:22px;padding:10px 26px">開始！</button>`);
   $('#goBtn').addEventListener('click', () => countdown(() => { G.run = true; G.prev = performance.now(); loop(G.prev); stageBig(`第 1 關・${THEMES[0].name}`); }));
   G.per = per;
 }
@@ -334,7 +349,7 @@ function spawn(){
   const q = newQ(); if (!q) return;
   const st = $('#stage'), W = st.clientWidth, H = st.clientHeight;
   const el = document.createElement('div'); el.className = 'meteor';
-  el.innerHTML = `<div class="eq">${q.t}</div>${meteorSVG(G.stage)}`;
+  el.innerHTML = `<div class="eq">${qH(q)}</div>${meteorSVG(G.stage)}`;
   $('#layer').appendChild(el);
   const w = el.offsetWidth, h = el.offsetHeight;
   /* 左右位置：避開主角，也避開別的流星 */
@@ -370,7 +385,7 @@ function land(m){
   G.miss.push(m.q);
   const st = $('#stage'), tag = document.createElement('div');
   tag.className = 'landed'; tag.style.left = m.x + 'px'; tag.style.bottom = '20%';
-  tag.textContent = `${m.q.t} = ${m.q.a}`;
+  tag.innerHTML = qDone(m.q);
   st.appendChild(tag); setTimeout(() => tag.remove(), 2500);
   const f = document.createElement('div'); f.className = 'flash'; st.appendChild(f); setTimeout(() => f.remove(), 500);
   const k = $('#keeper'); k.classList.remove('hurt'); void k.offsetWidth; k.classList.add('hurt');
@@ -388,7 +403,7 @@ function hit(m){
   z.style.left = x0 + 'px'; z.style.top = y0 + 'px'; z.style.width = Math.hypot(x1 - x0, y1 - y0) + 'px';
   z.style.transform = `rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
   st.appendChild(z); setTimeout(() => z.remove(), 260);
-  m.el.querySelector('.eq').classList.add('hit'); m.el.querySelector('.eq').textContent = `${m.q.t} = ${m.q.a}`;
+  m.el.querySelector('.eq').classList.add('hit'); m.el.querySelector('.eq').innerHTML = qDone(m.q);
   m.el.classList.add('poof'); setTimeout(() => m.el.remove(), 380);
   const pts = document.createElement('div'); pts.className = 'pts'; pts.textContent = '+1';
   pts.style.left = x1 + 'px'; pts.style.top = (mr.top - sr.top) + 'px'; st.appendChild(pts); setTimeout(() => pts.remove(), 900);
@@ -458,7 +473,7 @@ function end(win){
   const stars = win ? g.lives : 0;
   const r = recOf(g.tp, g.lv); r.plays++; r.stars = Math.max(r.stars, stars);
   (REC[g.tp] = REC[g.tp] || {})[g.lv] = r; saveRec();
-  const miss = g.miss.length ? `<div><b>要再練習的題目</b>（流星掉到地上的）</div><div class="miss">${g.miss.map(q => `<span>${q.t} = <b>${q.a}</b></span>`).join('')}</div>` : '';
+  const miss = g.miss.length ? `<div><b>要再練習的題目</b>（流星掉到地上的）</div><div class="miss">${g.miss.map(q => `<span>${q.done || `${q.t} = <b>${q.a}</b>`}</span>`).join('')}</div>` : '';
   $('#res').innerHTML = `<h2>${win ? '🏆 過關了！' : '流星掉太多了'}</h2>
     <div class="stars">${starHTML(stars)}</div>
     <div class="big">打碎 ${g.hits} / ${g.L.goal} 顆</div>

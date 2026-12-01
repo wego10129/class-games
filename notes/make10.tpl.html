@@ -12,7 +12,7 @@ IDEA: 一張蠟筆畫在圖畫紙上的十格框，加上一本可以翻面的�
 PICTURE: 孩子自己畫的角色，排進十格框
 COLOUR and TYPE: 圖畫紙米色、深咖啡筆線、橘與藍綠兩支蠟筆；粗黑體大數字＋注音字型
 LAYOUT: 橫放左邊收集冊、右邊十格框；直放上下堆疊
-版本：v2.1（2026-11-24）加上舊版 iPad 除錯訊息
+版本：v2.2（2026-12-01）第 3 級起，收集完可以去玩「湊十流星雨」
 */
 /* 注音：Bpmf Zihi Kai Std（ButTaiwan bpmfvs 規格，SIL OFL 1.1），只保留這一頁用到的字。做法見 notes/zhuyin.md */
 @font-face{font-family:'M10 Bpmf';src:url(data:font/woff2;base64,__FONT__) format('woff2');font-display:swap}
@@ -50,6 +50,8 @@ svg{display:block}
 .btn:disabled{opacity:.35;box-shadow:none}
 .btn svg{width:1.2em;height:1.2em;flex:none}
 .btn.white{background:#fff}
+.btn.blue{background:#e6f5f3;text-decoration:none;color:var(--ink)}
+.btn[hidden]{display:none}
 .icon-btn{width:64px;height:64px;border:3px solid var(--ink);border-radius:var(--wob);background:#fff;
   display:flex;align-items:center;justify-content:center;box-shadow:2px 3px 0 var(--ink);padding:0}
 .icon-btn svg{width:36px;height:36px}
@@ -252,6 +254,7 @@ svg{display:block}
     <div class="row">
       <button class="btn" id="playAgain"></button>
       <button class="btn white" id="redraw"></button>
+      <a class="btn blue" id="goMeteor" href="meteor-math.html?topic=make10" hidden></a>
     </div>
   </div>
 </div>
@@ -277,6 +280,7 @@ const ZY = {
   '畫':'ㄏㄨㄚˋ','一':'ㄧ','個':'ㄍㄜˋ','你':'ㄋㄧˇ','好':'ㄏㄠˇ','了':'˙ㄌㄜ','選':'ㄒㄩㄢˇ','張':'ㄓㄤ','卡':'ㄎㄚˇ','再':'ㄗㄞˋ',
   '這':'ㄓㄜˋ','裡':'ㄌㄧˇ','有':'ㄧㄡˇ','把':'ㄅㄚˇ','補':'ㄅㄨˇ','滿':'ㄇㄢˇ','幾':'ㄐㄧˇ','對':'ㄉㄨㄟˋ','才':'ㄘㄞˊ','會':'ㄏㄨㄟˋ',
   '看':'ㄎㄢˋ','圖':'ㄊㄨˊ','空':'ㄎㄨㄥ','填':'ㄊㄧㄢˊ','藍':'ㄌㄢˊ','色':'ㄙㄜˋ','記':'ㄐㄧˋ','住':'ㄓㄨˋ','蓋':'ㄍㄞˋ','下':'ㄒㄧㄚˋ',
+  '去':'ㄑㄩˋ','流':'ㄌㄧㄡˊ','星':'ㄒㄧㄥ','雨':'ㄩˇ',
   '偷':'ㄊㄡ','玩':'ㄨㄢˊ','可':'ㄎㄜˇ','以':'ㄧˇ','拿':'ㄋㄚˊ','給':'ㄍㄟˇ','老':'ㄌㄠˇ','師':'ㄕ','就':'ㄐㄧㄡˋ','全':'ㄑㄩㄢˊ',
   '部':'ㄅㄨˋ','都':'ㄉㄡ','收':'ㄕㄡ','集':'ㄐㄧˊ','算':'ㄙㄨㄢˋ','加':'ㄐㄧㄚ','等':'ㄉㄥˇ','於':'ㄩˊ','要':'ㄧㄠˋ','格':'ㄍㄜˊ',
 };
@@ -311,7 +315,7 @@ const $ = s => document.querySelector(s);
 const put = (sel, s) => { $(sel).innerHTML = T(s); };
 put('#titleTx', '我的湊十工廠'); put('#startTx', '開始'); put('#drawTx', '畫一個你的角色'); put('#doneTx', '畫好了');
 put('#lvStart', `第{${LV}}級`); put('#lvPlay', `第{${LV}}級`);
-put('#again', '再玩一次'); put('#playAgain', '再玩一次'); put('#redraw', '重畫角色'); put('#doneTitle', '{9}張都收集好了！');
+put('#again', '再玩一次'); put('#playAgain', '再玩一次'); put('#redraw', '重畫角色'); put('#goMeteor', '去玩流星雨'); put('#doneTitle', '{9}張都收集好了！');
 put('#stamp', '可以挑戰下一級了！拿給老師看');
 
 /* ---------- 音效（只有小小的「啵」，沒有語音、沒有刺耳的錯誤音） ---------- */
@@ -547,6 +551,7 @@ function win(){
 function openDone(){
   $('#eqs').innerHTML = Array.from({length:9}, (_,i) => `<div>${i+1} + ${9-i} = 10</div>`).join('');
   $('#stamp').classList.toggle('show', LV < 5 && misses <= 1);
+  $('#goMeteor').hidden = LV < 3;   /* 第 3 級起有算式，才接流星雨（湊十題型） */
   $('#doneBox').classList.add('show');
 }
 function closeDone(){
