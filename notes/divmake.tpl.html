@@ -285,15 +285,15 @@ svg{display:block}
 /* ---------- 設定：網址參數（老師用 divmake-qr.html 產生 QR Code，和乘法工廠一樣）----------
    題目是「a × □ = 積」：每盤 a 個，要幾盤才有這麼多（包含除，除法的前一步；不出 □ × b，避免和平分混在一起）
    t＝每盤幾個（被乘數，1～9，逗號分開，預設 2,5）
-   m＝答案的範圍（有幾盤／幾排），預設 2-5，和乘法工廠一樣；可以到 1-9
+   m＝答案的範圍（有幾盤／幾排），預設 2-9（整段都練，老師 2026-12-01 決定）；可以到 1-9
    v＝擺法：mix（盤子、排排站輪流，預設）、plate（盤子）、row（排排站）
    level＝等級 1～5 */
 const Q = new URLSearchParams(location.search);
 const LV = Math.min(5, Math.max(1, parseInt(Q.get('level'), 10) || 1));
 let TABLES = (Q.get('t') || '2,5').split(',').map(Number).filter(x => x >= 1 && x <= 9);
 TABLES = [...new Set(TABLES)].sort((a,b) => a-b); if (!TABLES.length) TABLES = [2,5];
-let [MLO, MHI] = (Q.get('m') || '2-5').split('-').map(Number);
-if (!(MLO >= 1 && MLO <= 9)) MLO = 2; if (!(MHI >= 1 && MHI <= 9)) MHI = 5; if (MHI < MLO) [MLO, MHI] = [MHI, MLO];
+let [MLO, MHI] = (Q.get('m') || '2-9').split('-').map(Number);
+if (!(MLO >= 1 && MLO <= 9)) MLO = 2; if (!(MHI >= 1 && MHI <= 9)) MHI = 9; if (MHI < MLO) [MLO, MHI] = [MHI, MLO];
 const VIEW = ['plate','row','mix'].includes(Q.get('v')) ? Q.get('v') : 'mix';
 const MULTS = Array.from({length: MHI - MLO + 1}, (_,i) => MLO + i);
 const COLORS = ['#7a4a24','#2b2b2b','#e0584a','#3a6fd8','#f2b33d'];

@@ -44,7 +44,7 @@ select{font:inherit;font-size:18px;font-weight:900;padding:6px 10px;border:2px s
     <div class="f"><b>每盤幾個（練哪些段）<button class="qm" type="button" id="qmT" aria-label="說明">?</button></b><div class="opts" id="tbl"></div><span class="hint">勾幾個，收集冊就有幾個分頁</span></div>
     <div class="f"><b>答案範圍（有幾盤／幾排）</b>
       <div class="opts"><select id="mlo"></select><span style="align-self:center;font-weight:900">到</span><select id="mhi"></select></div>
-      <span class="hint">預設 2～5，和乘法工廠一樣；孩子程度好可以放寬到 1～9</span></div>
+      <span class="hint">預設 2～9，整段都練；孩子還不熟可以先縮小，例如 2～5</span></div>
     <div class="f"><b>擺法</b><div class="opts" id="view"></div></div>
     <div class="sum" id="sum"></div>
     <button class="pbtn" id="printBtn">列印 QR Code</button>
@@ -63,7 +63,7 @@ const LEVELS = [
 ];
 const VIEWS = [['mix','兩種輪流'],['plate','盤子'],['row','排排站']];
 const KEY = 'syups.divmake.qr';
-let S = {t:[2,5], lo:2, hi:5, v:'mix'};
+let S = {t:[2,5], lo:2, hi:9, v:'mix'};
 try{ const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.t)) S = Object.assign(S, o); }catch(e){}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
