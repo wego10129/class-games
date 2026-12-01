@@ -12,7 +12,7 @@ IDEA: 一堆角色，每幾個放進一個盤子，看看可以放幾盤（3 × 
 PICTURE: 上面一堆角色，點一下就有幾個跳進盤子，盤子下面跳出 3、6、9
 COLOUR and TYPE: 圖畫紙米色、深咖啡筆線、橘與藍綠；粗黑體大數字＋注音字型
 LAYOUT: 橫放左邊收集冊（每個乘法一個分頁）、右邊圖和算式；直放上下堆疊
-版本：v1.0（2026-12-01）從乘法工廠改出來
+版本：v1.1（2026-12-01）第 3 級起，收集完可以去玩「除法填空」流星雨
 */
 /* 注音：Bpmf Zihi Kai Std（ButTaiwan bpmfvs 規格，SIL OFL 1.1），只保留這一頁用到的字。做法見 notes/zhuyin.md */
 @font-face{font-family:'DV Bpmf';src:url(data:font/woff2;base64,__FONT__) format('woff2');font-display:swap}
@@ -48,6 +48,8 @@ svg{display:block}
 .btn:disabled{opacity:.35;box-shadow:none}
 .btn svg{width:1.2em;height:1.2em;flex:none}
 .btn.white{background:#fff}
+.btn.blue{background:#e6f5f3;text-decoration:none;color:var(--ink)}
+.btn[hidden]{display:none}
 .icon-btn{width:64px;height:64px;border:3px solid var(--ink);border-radius:var(--wob);background:#fff;
   display:flex;align-items:center;justify-content:center;box-shadow:2px 3px 0 var(--ink);padding:0}
 .icon-btn svg{width:36px;height:36px}
@@ -276,6 +278,7 @@ svg{display:block}
     <div class="row">
       <button class="btn" id="playAgain"></button>
       <button class="btn white" id="redraw"></button>
+      <a class="btn blue" id="goMeteor" href="meteor-math.html?topic=div" hidden></a>
     </div>
   </div>
 </div>
@@ -313,7 +316,7 @@ const ZY = {
   '放':'ㄈㄤˋ','點':'ㄉㄧㄢˇ','滿':'ㄇㄢˇ','共':'ㄍㄨㄥˋ','多':'ㄉㄨㄛ','前':'ㄑㄧㄢˊ','後':'ㄏㄡˋ','反':'ㄈㄢˇ','列':'ㄌㄧㄝˋ',
   '除':'ㄔㄨˊ','堆':'ㄉㄨㄟ','跳':'ㄊㄧㄠˋ','進':'ㄐㄧㄣˋ','裡':'ㄌㄧˇ','還':'ㄏㄞˊ','想':'ㄒㄧㄤˇ','數':'ㄕㄨˇ','空':'ㄎㄨㄥˋ','填':'ㄊㄧㄢˊ',
   '片':'ㄆㄧㄢˋ','色':'ㄙㄜˋ','角':'ㄐㄧㄠˇ','分':'ㄈㄣ','導':'ㄉㄠˇ','覽':'ㄌㄢˇ','步':'ㄅㄨˋ','上':'ㄕㄤˋ','不':'ㄅㄨˋ','知':'ㄓ','道':'ㄉㄠˋ',
-  '就':'ㄐㄧㄡˋ','這':'ㄓㄜˋ','是':'ㄕˋ',
+  '去':'ㄑㄩˋ','流':'ㄌㄧㄡˊ','星':'ㄒㄧㄥ','雨':'ㄩˇ','就':'ㄐㄧㄡˋ','這':'ㄓㄜˋ','是':'ㄕˋ',
   '出':'ㄔㄨ','式':'ㄕˋ','寫':'ㄒㄧㄝˇ','在':'ㄗㄞˋ','面':'ㄇㄧㄢˋ','答':'ㄉㄚˊ','案':'ㄢˋ','確':'ㄑㄩㄝˋ','定':'ㄉㄧㄥˋ',
 };
 const BPMF = __BPMF__;
@@ -342,7 +345,7 @@ function zy(str){
 const T = s => String(s).split(/(\{[^}]*\})/).map(p => p[0] === '{' ? `<span class="n">${esc(p.slice(1,-1))}</span>` : (p ? zy(p) : '')).join('');
 const $ = s => document.querySelector(s);
 const put = (sel, s) => { $(sel).innerHTML = T(s); };
-put('#titleTx', '我的除法工廠'); put('#tourTx', '導覽'); put('#startTx', '開始'); put('#drawTx', '畫一個你的角色'); put('#doneTx', '畫好了');
+put('#titleTx', '我的除法工廠'); put('#goMeteor', '去玩流星雨'); put('#tourTx', '導覽'); put('#startTx', '開始'); put('#drawTx', '畫一個你的角色'); put('#doneTx', '畫好了');
 put('#lvStart', `第{${LV}}級`); put('#lvPlay', `第{${LV}}級`);
 put('#again', '再玩一次'); put('#playAgain', '再玩一次'); put('#redraw', '重畫角色'); put('#doneTitle', '全部都收集好了！');
 put('#stamp', '可以挑戰下一級了！拿給老師看');
@@ -670,6 +673,7 @@ $('#tourBtn').addEventListener('click', () => { if (window.Tour && phase === 'pi
 function openDone(){
   $('#eqs').innerHTML = TABLES.flatMap(a => MULTS.map(b => `<div>${a} × ${b} = ${a*b}</div>`)).join('');
   $('#stamp').classList.toggle('show', LV < 5 && misses <= 1);
+  $('#goMeteor').hidden = LV < 3;   /* 第 3 級起有算式，才接流星雨（除法填空題型） */
   $('#doneBox').classList.add('show');
 }
 function closeDone(){

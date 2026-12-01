@@ -149,7 +149,7 @@ b.bx{border-style:solid;font-weight:inherit}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span class="tag">+−</span><h1>加減法流星雨</h1><span class="ver" id="ver">v1.1</span></div>
+    <div class="brand"><span class="tag">+−</span><h1>加減法流星雨</h1><span class="ver" id="ver">v1.2</span></div>
     <div class="hud" id="hud" hidden></div>
     <div class="row" style="justify-content:flex-end">
       <a class="btn sm" id="backBtn" href="cat-tablet.html#meteor-math">← 回到上一頁</a>
@@ -214,6 +214,10 @@ const TOPICS = {
     if (r < .4) return {t:`${n} + □ = 10`, h:`${n} + ${B} = 10`, done:`${n} + ${D} = 10`, a};
     if (r < .6) return {t:`□ + ${n} = 10`, h:`${B} + ${n} = 10`, done:`${D} + ${n} = 10`, a};
     return {t:`10 − ${n} = □`, h:`10 − ${n} = ${B}`, done:`10 − ${n} = ${D}`, a}; }},
+  /* 除法填空（同除法工廠）：a × □ = 積，a、□ 都是 2～9，答案是有幾盤；不出 □ × b（平分） */
+  div:{name:'除法填空', eg:'3 × □ = 18', gen(){
+    const n = ri(2, 9), a = ri(2, 9);
+    return {t:`${n} × □ = ${n*a}`, h:`${n} × <span class="bx"></span> = ${n*a}`, done:`${n} × <b class="bx">${a}</b> = ${n*a}`, a}; }},
   /* 20以內：七成是進位／退位的題目，三成是十幾加減個位（不進位、不退位） */
   add20:{name:'20以內的加法', eg:'8 + 7、12 + 5', gen(){
     if (Math.random() < .7){ const a = ri(2, 9), b = ri(Math.max(2, 11 - a), 9); return add(a, b); }
@@ -270,8 +274,10 @@ try{ topic = localStorage.getItem(STORE + '-topic') || 'add10'; }catch(e){}
 const urlTopic = new URLSearchParams(location.search).get('topic');
 if (TOPICS[urlTopic]){ topic = urlTopic; try{ localStorage.setItem(STORE + '-topic', topic); }catch(e){} }
 if (!TOPICS[topic]) topic = 'add10';
-/* 從湊十工廠過來的：「回到上一頁」用瀏覽器的上一頁，孩子畫的角色還在 */
-if (/make10\.html/.test(document.referrer)) $('#backBtn').addEventListener('click', e => { e.preventDefault(); history.back(); });
+/* 從湊十工廠、除法工廠過來的：「回到上一頁」用瀏覽器的上一頁，孩子畫的角色還在 */
+if (/(make10|divmake)\.html/.test(document.referrer)) $('#backBtn').addEventListener('click', e => { e.preventDefault(); history.back(); });
+/* 從除法分類過來的：回到除法分類 */
+if (/cat-div\.html/.test(document.referrer)) $('#backBtn').href = 'cat-div.html#meteor-div';
 const qH = q => q.h || q.t;                        /* 流星上的算式（湊十有空格方框） */
 const qDone = q => q.done || `${q.t} = ${q.a}`;    /* 打碎或掉下來時，顯示有答案的算式 */
 const starHTML = n => [1,2,3].map(i => `<span class="${i <= n ? '' : 'off'}">★</span>`).join('');
@@ -309,7 +315,7 @@ function start(lv){
   show('play');
   setTheme(1); hud();
   const per = Math.ceil(L.goal / L.time.length);
-  cover(`<h2>${TOPICS[topic].name}・${L.name}</h2><p>流星上有算式，算出${topic === 'make10' ? '方框裡的數' : '答案'}後，用右邊的數字鍵盤點出來就能打碎它（不用按確定）。<br>打碎 ${L.goal} 顆就過關；流星掉到地上會扣 1 條命，點錯不扣命。</p><button type="button" class="btn primary" id="goBtn" style="font-size:22px;padding:10px 26px">開始！</button>`);
+  cover(`<h2>${TOPICS[topic].name}・${L.name}</h2><p>流星上有算式，算出${TOPICS[topic].gen().h ? '方框裡的數' : '答案'}後，用右邊的數字鍵盤點出來就能打碎它（不用按確定）。<br>打碎 ${L.goal} 顆就過關；流星掉到地上會扣 1 條命，點錯不扣命。</p><button type="button" class="btn primary" id="goBtn" style="font-size:22px;padding:10px 26px">開始！</button>`);
   $('#goBtn').addEventListener('click', () => countdown(() => { G.run = true; G.prev = performance.now(); loop(G.prev); stageBig(`第 1 關・${THEMES[0].name}`); }));
   G.per = per;
 }
