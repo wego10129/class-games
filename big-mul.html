@@ -370,6 +370,17 @@ main>section{flex:1;min-height:0}
 .sx{font:900 24px var(--f-body);width:44px;height:44px;border-radius:12px;border:3px solid var(--ink);display:grid;place-items:center;flex:none}
 .sx.boy{background:#DDF0FF}.sx.girl{background:#FFE3EE}
 .grhead{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.clssel{font:700 28px var(--f-body);border:4px solid var(--ink);border-radius:14px;padding:4px 10px;background:#fff;color:var(--ink);min-height:54px;max-width:420px}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;font:700 20px var(--f-body);color:var(--ink-soft)}
+.legend span{display:flex;align-items:center;gap:10px}
+.lg{position:relative;font:600 22px var(--f-num);width:44px;height:38px;display:grid;place-items:center;border:3px solid var(--ink);border-radius:10px;color:var(--ink)}
+.lg.away{background:var(--dim);color:var(--ink-soft);text-decoration:line-through}
+.lg.played{background:#EEF3F6}
+.lg i{position:absolute;right:-8px;top:-9px;font:900 13px/1 var(--f-body);font-style:normal;background:var(--good);color:#fff;border:2px solid var(--ink);border-radius:999px;width:22px;height:22px;display:grid;place-items:center}
+.linkbtn{font:700 20px var(--f-body);background:none;border:0;color:var(--ink-soft);text-decoration:underline;padding:6px 4px;cursor:pointer;min-height:44px}
+.autotag{font:700 18px var(--f-body);background:var(--paper);border:2px solid var(--ink-soft);color:var(--ink-soft);border-radius:999px;padding:0 12px}
+.grhead .spacer{flex:1}
+.grhead .quick,.grp .row .quick{min-height:44px}
 .clsname{font:700 28px var(--f-body);border:4px solid var(--ink);border-radius:14px;padding:4px 14px;width:320px;color:var(--ink)}
 
 /* ---------- 比賽紀錄 ---------- */
@@ -439,7 +450,7 @@ main>section{flex:1;min-height:0}
 <body>
 <div id="stage">
   <header class="bar">
-    <div class="brand"><span class="tag" id="tag">×</span><h1 id="title">乘法心算大會戰</h1><span class="ver">教師大屏 v2.5</span></div>
+    <div class="brand"><span class="tag" id="tag">×</span><h1 id="title">乘法心算大會戰</h1><span class="ver">教師大屏 v2.6</span></div>
     <div class="spacer"></div>
     <div class="ctot" id="coopTot" hidden></div>
     <div class="timer" id="timer" hidden>3:00</div>
@@ -889,7 +900,7 @@ if (!Array.isArray(S.classes)) S.classes = [];
 S.classes = S.classes.filter(c => c && typeof c.name === 'string' && Array.isArray(c.seats));
 if (!okInt(S.cls, 0, Math.max(0, S.classes.length - 1))) S.cls = 0;
 if (!S.today || S.today.d !== todayKey()) S.today = {d:todayKey(), away:{}, played:{}};   // 請假、上過台只算今天
-if (!['auto', 'all', 'own'].includes(S.per)) S.per = 'auto';
+if (S.per !== 'own') S.per = 'auto';   // 「全部平均」選項拿掉了（2026-12-01），限時型的自動就是全部平均
 if (!okInt(S.perN, 1, MAX_SEATS)) S.perN = 4;
 const curCls = () => S.classes[S.cls];
 const todayList = k => { const c = curCls(); if (!c) return []; return S.today[k][c.name] || (S.today[k][c.name] = []); };
@@ -901,7 +912,7 @@ function autoPer(){
   const q = isCoop() ? Math.ceil(S.goal[S.game] / S.n) : S.goal[S.game];
   return {n:Math.max(1, Math.ceil(q / S.swap)), why:`${isCoop() ? `全班 ${S.goal[S.game]} 題分 ${S.n} 區，每區約 ${q} 題` : `${q} 題`} ÷ 每 ${S.swap} 題換人`};
 }
-const perCount = () => S.per === 'all' ? 0 : S.per === 'own' ? S.perN : autoPer().n;   // 0＝全部平均
+const perCount = () => S.per === 'own' ? S.perN : autoPer().n;   // 0＝全部平均
 let GE = null;   // 編輯座號表時的暫存：{name, seats:Set, idx}
 function showGroup(){
   const g = $('#grp'); g.hidden = false;
@@ -926,25 +937,26 @@ function groupEdit(){
       <button class="btn primary big" type="button" data-gx="esave">儲存座號表</button></div>`;
 }
 const stepBox = (k, v) => `<div class="stepper"><button type="button" data-gs="${k}:-1">▼</button><input type="number" inputmode="numeric" data-gi="${k}" value="${v}"><button type="button" data-gs="${k}:1">▲</button></div>`;
-/* 平常：選班級 → 點今天請假的人 → 分組 */
+/* 平常：選班級 → 點今天請假的人 → 分組（2026-12-01 整理：說明收進小問號，座號下面放圖例；班級改下拉選單；每隊人數只留一個數字） */
 function groupPick(){
   const c = curCls(), away = new Set(todayList('away')), played = new Set(todayList('played'));
   const here = c.seats.filter(k => !away.has(k)), fresh = here.filter(k => !played.has(k));
-  const per = perCount(), ap = autoPer(), need = per ? Math.min(here.length, per * S.n) : here.length;
+  const per = perCount(), need = per ? Math.min(here.length, per * S.n) : here.length;
+  const shown = per || Math.max(1, Math.ceil(here.length / S.n));   // 數字框顯示的人數（全部平均時顯示平均幾人）
   const cell = k => seatBtn(k, (away.has(k) ? 'away' : '') + (played.has(k) ? ' played' : ''), 'data-away', played.has(k) && !away.has(k) ? '<i>✓</i>' : '');
   const boys = c.seats.filter(k => k <= 20), girls = c.seats.filter(k => k > 20);
-  return `<div class="grhead"><h3>全班自動分組</h3><div class="seg">${S.classes.map((x, i) => `<button class="opt ${i === S.cls ? 'on' : ''}" type="button" data-cl="${i}">${esc(x.name)}</button>`).join('')}
-      <button class="quick" type="button" data-gx="new">＋新增班級</button><button class="quick" type="button" data-gx="edit">編輯座號表</button></div></div>
-    <p class="hint">點一下座號＝今天請假。✓＝今天上過台，分組時排在後面。</p>
+  return `<div class="grhead"><h3>全班自動分組</h3>
+      <select class="clssel" id="clsSel" aria-label="班級">${S.classes.map((x, i) => `<option value="${i}" ${i === S.cls ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="new">＋新增班級</option></select>
+      <button class="quick" type="button" data-gx="edit">編輯</button><span class="spacer"></span>
+      <button class="qm big" type="button" data-help="grouping" aria-label="說明">?</button></div>
     ${boys.length ? `<div class="sgrow"><span class="sx boy">男</span><div class="seatgrid">${boys.map(cell).join('')}</div></div>` : ''}
     ${girls.length ? `<div class="sgrow"><span class="sx girl">女</span><div class="seatgrid">${girls.map(cell).join('')}</div></div>` : ''}
-    <div class="row"><span class="lab" style="width:auto">每隊幾個人</span><div class="seg">
-      <button class="opt ${S.per === 'auto' ? 'on' : ''}" type="button" data-per="auto">自動${ap.n ? `：${ap.n} 人` : ''}</button>
-      <button class="opt ${S.per === 'all' ? 'on' : ''}" type="button" data-per="all">全部平均</button></div>
-      <span class="own">自己訂</span><div class="stepper ${S.per === 'own' ? 'on' : ''}"><button type="button" data-pn="-1">▼</button><input type="number" inputmode="numeric" id="perIn" value="${S.perN}"><button type="button" data-pn="1">▲</button></div><span class="own">人</span>
-      ${S.per === 'auto' ? `<span class="hint">（${ap.why}）</span>` : ''}</div>
-    <div class="startrow"><span class="hint">今天 ${here.length} 人，還沒上台 ${fresh.length} 人。這一局上台 ${need} 人，分成 ${S.n} 隊${per ? `，每隊 ${Math.ceil(need / S.n)} 人` : `，每隊約 ${Math.ceil(need / S.n)} 人`}；男女平均分。</span>
-      ${played.size ? '<button class="btn" type="button" data-gx="reset">今天重新開始</button>' : ''}
+    <div class="legend"><span><b class="lg away">7</b>今天請假（點座號）</span><span><b class="lg played">8<i>✓</i></b>今天上過台，排後面</span>
+      ${played.size ? '<button class="linkbtn" type="button" data-gx="reset">清掉今天的 ✓</button>' : ''}</div>
+    <div class="row"><span class="lab" style="width:auto">每隊幾個人</span>
+      <div class="stepper ${S.per === 'own' ? 'on' : ''}"><button type="button" data-pn="-1" aria-label="少一個">▼</button><input type="number" inputmode="numeric" id="perIn" value="${shown}"><button type="button" data-pn="1" aria-label="多一個">▲</button></div><span class="own">人</span>
+      ${S.per === 'auto' ? '<span class="autotag">自動</span>' : '<button class="quick" type="button" data-per="auto">↺ 自動</button>'}</div>
+    <div class="startrow"><span class="hint">今天 ${here.length} 人，還沒上台 ${fresh.length} 人。這一局上台 ${need} 人。</span><span class="spacer"></span>
       <button class="btn big" type="button" data-gx="close">取消</button><button class="btn primary big" type="button" data-gx="go">🎲 隨機分成 ${S.n} 隊</button></div>`;
 }
 /* 分組：先挑還沒上台的，再補上過的；挑好的人男女分開輪流發給各隊，各隊順序再打亂 */
@@ -969,7 +981,8 @@ $('#grp').addEventListener('click', e => {
   if (b.dataset.away){ const k = +b.dataset.away, a = todayList('away'), i = a.indexOf(k); i >= 0 ? a.splice(i, 1) : a.push(k); save(); showGroup(); }
   else if (b.dataset.cl){ S.cls = +b.dataset.cl; save(); showGroup(); }
   else if (b.dataset.per){ S.per = b.dataset.per; save(); showGroup(); }
-  else if (b.dataset.pn){ S.perN = clampInt(S.perN + +b.dataset.pn, 1, MAX_SEATS); S.per = 'own'; save(); showGroup(); }
+  else if (b.dataset.pn){ S.perN = clampInt((+$('#perIn').value || S.perN) + +b.dataset.pn, 1, MAX_SEATS); S.per = 'own'; save(); showGroup(); }
+  else if (b.dataset.help) showHelp(b.dataset.help);
   else if (b.dataset.ge){ const k = +b.dataset.ge; GE.seats.has(k) ? GE.seats.delete(k) : GE.seats.add(k); GE.name = $('#geName').value; showGroup(); }
   else if (b.dataset.gs){ const [k, d] = b.dataset.gs.split(':'); GE.name = $('#geName').value; const cur = +document.querySelector(`[data-gi="${k}"]`).value; geRange(k, cur + +d); showGroup(); }
   else if (gx === 'new'){ GE = {name:'', seats:new Set([...range(1, 15), ...range(21, 35)]), idx:-1}; showGroup(); }
@@ -991,22 +1004,33 @@ $('#grp').addEventListener('click', e => {
     S.classes.splice(GE.idx, 1); S.cls = 0; GE = null; save(); showGroup();
   }
   else if (gx === 'reset'){
-    if (b.dataset.arm !== '1'){ b.dataset.arm = '1'; b.textContent = '再按一次，清掉 ✓'; setTimeout(() => { if (b.isConnected){ b.dataset.arm = ''; b.textContent = '今天重新開始'; } }, 2500); return; }
+    if (b.dataset.arm !== '1'){ b.dataset.arm = '1'; b.textContent = '再按一次，清掉 ✓'; setTimeout(() => { if (b.isConnected){ b.dataset.arm = ''; b.textContent = '清掉今天的 ✓'; } }, 2500); return; }
     todayList('played').length = 0; save(); showGroup();
   }
   else if (gx === 'close'){ GE = null; $('#grp').hidden = true; }
   else if (gx === 'go'){ doGroup(); save(); $('#grp').hidden = true; for (let i = 0; i < S.n; i++) drawSeats(i); }
 });
 $('#grp').addEventListener('change', e => {
+  if (e.target.id === 'clsSel'){
+    if (e.target.value === 'new'){ GE = {name:'', seats:new Set([...range(1, 15), ...range(21, 35)]), idx:-1}; showGroup(); return; }
+    S.cls = +e.target.value; save(); showGroup(); return;
+  }
   if (e.target.id === 'perIn'){ S.perN = clampInt(+e.target.value || S.perN, 1, MAX_SEATS); S.per = 'own'; save(); showGroup(); }
   else if (e.target.dataset.gi){ GE.name = $('#geName').value; geRange(e.target.dataset.gi, +e.target.value); showGroup(); }
 });
 $('#grp').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
-/* 比賽結束：真的作答過的座號記成「今天上過台」 */
+/* 比賽結束：輪到上場過的座號記成「今天上過台」。
+   不能只看有沒有按過鍵：同步搶答時一直被別隊搶先、沒按到鍵的人也上過台（2026-11-28 35 號沒打 ✓） */
 function markPlayed(Z){
   if (!curCls()) return;
   const p = todayList('played'), cs = new Set(curCls().seats);
-  Z.forEach(z => Object.keys(z.per).map(Number).forEach(k => { if (cs.has(k) && !p.includes(k)) p.push(k); }));
+  const add = k => { if (cs.has(k) && !p.includes(k)) p.push(k); };
+  Z.forEach(z => {
+    Object.keys(z.per).map(Number).forEach(add);
+    /* 換人視窗還沒按「準備好了」比賽就結束：那一位還沒上場，不算 */
+    const n = z.members.length, last = z.swap ? z.turn - 1 : z.turn;
+    for (let t = 0; t <= last && t < n; t++) add(z.members[t]);
+  });
   save();
 }
 
@@ -1783,6 +1807,7 @@ const DEMO = {
   keys:() => `<div class="dm dm-keys"><p><kbd>空白鍵</kbd> 暫停／繼續</p><p><kbd>F</kbd> 全螢幕</p></div>`,
 };
 const HELP_TXT = {
+  grouping:{title:'全班自動分組', text:'點一下座號＝今天請假（灰色），隔天自動清掉。比賽結束時，輪到上場過的人打 ✓，下次分組先挑還沒上台的，上過的排後面。每隊幾個人預設「自動」：目標題數 ÷ 每幾題換人（限時型＝全部平均）；改了數字就照你的，按「↺ 自動」回去。男生、女生會平均分到各隊。'},
   group:{title:'成員座號', text:'選「要輸入」，開始前各隊輸入座號（上場的順序）。下一頁的「🎲 全班自動分組」：每班先存一次座號表，之後只要點今天請假的人；今天上過台的排在後面，每隊幾個人依題數自動算，男女平均分。'},
   swap:{title:'換人提醒', text:'每一隊答完幾題，那一隊的畫面會跳出「換人囉！請 X 號上場」，按「準備好了」才繼續。'},
   same:{title:'同步搶答', text:'每一隊同時看到同一題，最快答對的那一隊得分，再一起換下一題。「各自作答」則是各隊做自己的題目。'},
@@ -1791,7 +1816,7 @@ const HELP_TXT = {
   coop:{title:'全班合作', text:'各隊答對的加在一起，一起挑戰全班目標，沒有輸贏。結果會和全班之前的紀錄比一比。'},
   keys:{title:'老師鍵盤', text:'比賽中可以用電腦鍵盤操作。'},
 };
-const helpOf = k => Object.assign({demo:DEMO[k]()}, HELP_TXT[k]);
+const helpOf = k => Object.assign({demo:(DEMO[k] || DEMO.group)()}, HELP_TXT[k]);
 const TOUR_OPT = {root:'#stage', size:30};
 const TOUR_STEPS = () => [
   Object.assign({el:'#seatRow', tap:'.opt'}, helpOf('group')),
