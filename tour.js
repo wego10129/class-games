@@ -8,7 +8,9 @@
    step / item：{el:'#seatRow', tap:'.opt', title:'成員座號', text:'一兩句話', demo:'示意動畫的 HTML'}
      el   要亮起來的地方（找不到或被藏起來就跳過這一步）；help 不用
      tap  手指要點哪裡（el 裡面的元素），沒有就點 el 的中間
-   opts：{root:'#stage'（畫面有等比例縮放時，導覽放在同一個縮放的容器裡）, size:30（字的大小，px）} */
+   opts：{root:'#stage'（畫面有等比例縮放時，導覽放在同一個縮放的容器裡）, size:30（字的大小，px）,
+          label:{skip, prev, next, done, ok}（按鈕文字，可以是 HTML，孩子的頁面用來加注音）}
+     step / item 也可以用 titleHTML 取代 title（標題要加注音時用） */
 (function () {
   'use strict';
   var KEY = 'tour.seen';
@@ -85,13 +87,15 @@
   }
 
   /* ---------- 小問號：彈出一則說明 ---------- */
+  function lab(o, k, d) { return (o && o.label && o.label[k]) || d; }
+  function head(x) { return '<h3>' + (x.titleHTML || esc(x.title)) + '</h3>'; }
   function help(item, o) {
     var c = layer(o), L = c.layer;
     L.innerHTML = '<div class="tour-dim"></div><div class="tour-card tour-modal" role="dialog" aria-modal="true">' +
       '<button class="tour-x" type="button" aria-label="關閉">×</button>' +
-      '<h3>' + esc(item.title) + '</h3>' + (item.demo ? '<div class="tour-demo">' + item.demo + '</div>' : '') +
+      head(item) + (item.demo ? '<div class="tour-demo">' + item.demo + '</div>' : '') +
       (item.text ? '<p>' + item.text + '</p>' : '') +
-      '<div class="tour-btns"><button class="tour-btn main" type="button" data-t="ok">知道了</button></div></div>';
+      '<div class="tour-btns"><button class="tour-btn main" type="button" data-t="ok">' + lab(o, 'ok', '知道了') + '</button></div></div>';
     c.onKey = function (e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(false); } };
     c.onResize = function () {};
     L.addEventListener('click', function (e) {
@@ -137,11 +141,11 @@
       var s = list[k], last = k === list.length - 1;
       card.innerHTML = '<button class="tour-x" type="button" aria-label="關閉">×</button>' +
         '<div class="tour-step">' + (k + 1) + ' / ' + list.length + '</div>' +
-        '<h3>' + esc(s.title) + '</h3>' + (s.demo ? '<div class="tour-demo">' + s.demo + '</div>' : '') +
+        head(s) + (s.demo ? '<div class="tour-demo">' + s.demo + '</div>' : '') +
         (s.text ? '<p>' + s.text + '</p>' : '') +
-        '<div class="tour-btns">' + (last ? '' : '<button class="tour-btn skip" type="button" data-t="skip">略過導覽</button>') +
-        '<span class="sp"></span>' + (k ? '<button class="tour-btn" type="button" data-t="prev">上一步</button>' : '') +
-        '<button class="tour-btn main" type="button" data-t="next">' + (last ? '開始使用' : '下一步') + '</button></div>';
+        '<div class="tour-btns">' + (last ? '' : '<button class="tour-btn skip" type="button" data-t="skip">' + lab(o, 'skip', '略過導覽') + '</button>') +
+        '<span class="sp"></span>' + (k ? '<button class="tour-btn" type="button" data-t="prev">' + lab(o, 'prev', '上一步') + '</button>' : '') +
+        '<button class="tour-btn main" type="button" data-t="next">' + (last ? lab(o, 'done', '開始使用') : lab(o, 'next', '下一步')) + '</button></div>';
       var el = document.querySelector(s.el);
       try { el.scrollIntoView({block: 'nearest'}); } catch (e) {}
       place();

@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>我的除法工廠</title>
+<style>
+/*
+VOICE: 低年級學扶孩子的手作勞作，溫暖、不催促（和湊十工廠、乘法工廠同一套）
+IDEA: 一堆角色，每幾個放進一個盤子，看看可以放幾盤（3 × □ = 18，除法的前一步）
+PICTURE: 上面一堆角色，點一下就有幾個跳進盤子，盤子下面跳出 3、6、9
+COLOUR and TYPE: 圖畫紙米色、深咖啡筆線、橘與藍綠；粗黑體大數字＋注音字型
+LAYOUT: 橫放左邊收集冊（每個乘法一個分頁）、右邊圖和算式；直放上下堆疊
+版本：v1.0（2026-12-01）從乘法工廠改出來
+*/
+/* 注音：Bpmf Zihi Kai Std（ButTaiwan bpmfvs 規格，SIL OFL 1.1），只保留這一頁用到的字。做法見 notes/zhuyin.md */
+@font-face{font-family:'DV Bpmf';src:url(data:font/woff2;base64,__FONT__) format('woff2');font-display:swap}
+.zyt{font-family:'DV Bpmf','PingFang TC',serif;font-weight:400}
+:root{
+  color-scheme:light;
+  --paper:#fbf5e6; --ink:#3b2f2a; --orange:#f08a3c; --teal:#2f9e97; --yellow:#f7c948;
+  --soft:#fffdf7; --dash:#cdbf9c;
+  --card:min(9.4vmin,76px);
+  --wob:255px 18px 225px 18px / 18px 225px 18px 255px;
+  --wob2:18px 225px 18px 255px / 255px 18px 225px 18px;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(120,90,50,.08) 1px,transparent 1.3px),radial-gradient(rgba(120,90,50,.05) 1px,transparent 1.3px);
+  background-size:18px 18px,27px 27px;background-position:0 0,9px 13px;
+  color:var(--ink);
+  font-family:"PingFang TC","Heiti TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  overflow:hidden;touch-action:manipulation;
+}
+button{font-family:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+svg{display:block}
+.n{font-family:"PingFang TC","Heiti TC",sans-serif;font-weight:900;color:var(--orange);font-size:1.5em;line-height:1;margin:0 .12em}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;padding:2vmin}
+.screen.show{display:flex}
+.btn{border:3px solid var(--ink);border-radius:var(--wob2);background:var(--yellow);
+  font-size:clamp(24px,4.2vmin,34px);padding:.35em 1.1em;box-shadow:3px 4px 0 var(--ink);
+  display:inline-flex;align-items:center;gap:.4em;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn:disabled{opacity:.35;box-shadow:none}
+.btn svg{width:1.2em;height:1.2em;flex:none}
+.btn.white{background:#fff}
+.icon-btn{width:64px;height:64px;border:3px solid var(--ink);border-radius:var(--wob);background:#fff;
+  display:flex;align-items:center;justify-content:center;box-shadow:2px 3px 0 var(--ink);padding:0}
+.icon-btn svg{width:36px;height:36px}
+.icon-btn:active{transform:translate(2px,2px);box-shadow:none}
+.badge{border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:.15em .7em;font-size:clamp(20px,3.4vmin,28px);white-space:nowrap}
+.backlink{position:absolute;top:14px;left:16px;font-size:18px;font-weight:800;color:var(--ink);text-decoration:none;
+  border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:8px 14px}
+.title{font-size:clamp(34px,7vmin,58px);margin:0;letter-spacing:.04em;font-weight:400}
+.hero{width:min(58vmin,400px)}
+.draw-head{font-size:clamp(28px,5vmin,40px)}
+/* 畫畫計時器：小鬧鐘，剩下的時間是淺綠色的餅，最後 10 秒會搖 */
+.draw-top{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.clock{display:flex;align-items:center;gap:4px}
+.clock svg{width:clamp(56px,9vmin,72px);height:auto;overflow:visible}
+.clock .pie{transition:stroke-dashoffset 1s linear}
+.clock b{font-size:clamp(26px,4.6vmin,36px);min-width:1.6em;text-align:left}
+.clock.hurry svg{animation:clkShake .5s ease-in-out infinite}
+.clock.hurry .pie{stroke:#ffd1ad}
+.clock.hurry b{color:#d4572a}
+.clock.ring svg{animation:clkShake .12s linear infinite}
+@keyframes clkShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+#pad{width:min(56vmin,400px);height:min(56vmin,400px);background:#fff;border:4px solid var(--ink);
+  border-radius:var(--wob);touch-action:none}
+.tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+.sw{width:56px;height:56px;border-radius:50%;border:3px solid var(--ink);padding:0}
+.sw.on{outline:5px solid var(--ink);outline-offset:3px}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center}
+
+/* 遊戲 */
+#play{justify-content:flex-start;gap:0;padding:10px 16px}
+.bar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.me{width:64px;height:64px;border:3px solid var(--ink);border-radius:50%;background:#fff;flex:none;
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.me img{width:84%;height:84%;object-fit:contain}
+.prompt{flex:1;text-align:center;font-size:clamp(22px,3.6vmin,30px);line-height:1.6;min-height:2.6em;
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;gap:4vmin}
+@media (orientation:portrait){.stage{flex-direction:column;gap:2.4vmin}}
+
+.bookbox{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.tab{border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;font-size:clamp(17px,2.8vmin,22px);padding:.1em .6em}
+.tab.on{background:var(--yellow)}
+.tab.full{background:#e6f5f3}
+.tab.on.full{background:var(--yellow)}
+.book{display:grid;grid-template-columns:repeat(3,var(--card));gap:10px;padding:14px;background:var(--soft);
+  border:3px solid var(--ink);border-radius:var(--wob);justify-content:center}
+.card{width:var(--card);height:calc(var(--card)*1.15);border:none;background:none;padding:0;perspective:700px}
+.inner{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}
+.card.got .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border:3px solid var(--ink);
+  border-radius:var(--wob2);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.front{background:#fff;font-size:calc(var(--card)*.3);font-weight:900;box-shadow:2px 3px 0 var(--ink);white-space:nowrap}
+.front.big{font-size:calc(var(--card)*.5)}
+.back{background:#e6f5f3;transform:rotateY(180deg);font-weight:900;font-size:calc(var(--card)*.22);line-height:1.15}
+.back img{width:42%;height:36%;object-fit:contain}
+.card.now .front{background:var(--yellow);transform:translateY(-4px)}
+.card:disabled{cursor:default}
+
+.right{display:flex;flex-direction:column;align-items:center;gap:1.8vmin}
+.pwrap{position:relative}
+.pic{width:min(60vmin,520px);height:min(42vmin,330px);background:#fff;border:4px solid var(--ink);border-radius:var(--wob);
+  position:relative;display:flex;align-items:center;justify-content:center;padding:10px}
+.groups{display:grid;gap:10px;justify-content:center;align-content:center}
+.grp{border:3px dashed var(--dash);background:#fffaf0;padding:0;display:grid;place-content:center;gap:2px;position:relative}
+.grp.plate{border-radius:50%}
+.grp.line{border-radius:12px;display:flex;align-items:center;justify-content:flex-start;padding:2px 6px;gap:3px}
+.grp.full{border-style:solid;border-color:var(--teal);background:#e6f5f3}
+.grp.hi{background:#fff3c4;border-color:var(--orange)}
+.grp img{width:100%;height:100%;object-fit:contain;animation:popin .25s ease-out}
+.grp.line img{flex:none}
+.tot{position:absolute;font-weight:900;color:var(--orange);font-size:min(4.2vmin,30px);-webkit-text-stroke:1px var(--ink);line-height:1}
+.grp.plate .tot{bottom:-.45em;right:-.2em;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:.05em .3em;-webkit-text-stroke:0}
+.grp.line .tot{right:-2.1em;top:50%;transform:translateY(-50%);-webkit-text-stroke:0}
+.pic.happy img{animation:wiggle .45s ease-in-out 4}
+.lid{position:absolute;inset:-4px;border:4px solid var(--ink);border-radius:var(--wob);display:none;
+  align-items:center;justify-content:center;font-size:min(14vmin,110px);font-weight:900;color:#fff;
+  background:repeating-linear-gradient(-45deg,#e7a15f 0 18px,#f08a3c 18px 36px)}
+.lid.show{display:flex;animation:popin .25s ease-out}
+.count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;
+  font-size:min(16vmin,120px);font-weight:900;color:var(--orange);-webkit-text-stroke:3px var(--ink)}
+.count.show{display:flex}
+
+.eq{display:none;align-items:center;gap:.25em;font-size:min(7vmin,52px);font-weight:900}
+.eq.show{display:flex}
+.box{min-width:1.3em;height:1.3em;padding:0 .15em;border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;
+  display:flex;align-items:center;justify-content:center}
+.box.blank{border-style:dashed;background:#fffaf0}
+.box.active{border-color:var(--orange);border-style:solid;box-shadow:0 0 0 4px #fde3c8}
+.box.ok{background:#e6f5f3;border-style:solid;color:var(--teal)}
+.pad{display:flex;gap:5px;flex-wrap:nowrap;justify-content:center;visibility:hidden}
+.pad.show{visibility:visible}
+.num{width:min(6.2vmin,50px);height:min(8vmin,62px);border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;
+  font-size:min(5vmin,36px);font-weight:900;box-shadow:2px 3px 0 var(--ink);padding:0;display:flex;align-items:center;justify-content:center}
+.num svg{width:60%;height:60%}
+.num.ok{width:auto;padding:0 .4em;background:var(--yellow);font-size:min(3.4vmin,24px);font-weight:400;white-space:nowrap}
+.num:disabled{opacity:.3;box-shadow:none}
+.num:active{transform:translate(2px,2px);box-shadow:none}
+.again{display:none}
+/* 除法工廠：上面一堆角色（pile），點一下就有幾個跳進盤子 */
+.pic.split{flex-direction:column;justify-content:flex-start;gap:8px}
+.pile{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:3px;width:100%;border:3px dashed var(--dash);border-radius:14px;background:#fffdf7;cursor:pointer;padding:4px}
+.pile.go{border-color:var(--orange);background:#fff3c4;animation:breathe 1.6s ease-in-out infinite}
+.pile[hidden]{display:none}
+.pile img{flex:none;object-fit:contain}
+.pile img.out{animation:popout .25s forwards}
+.grp.wait{visibility:hidden}
+.grp.blink{animation:blink .5s ease-in-out 2}
+.num.wrong{background:#fde3e3}
+.tourbtn{border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;font-size:clamp(17px,2.8vmin,22px);padding:.1em .6em;display:flex;align-items:center;gap:.3em}
+.tourbtn b{display:inline-grid;place-items:center;width:1.3em;height:1.3em;border:2px solid var(--ink);border-radius:50%;font-family:sans-serif;font-weight:900;font-size:.8em}
+.bar-r{display:flex;align-items:center;gap:8px}
+@keyframes popout{to{transform:scale(.2);opacity:0}}
+@keyframes breathe{50%{box-shadow:0 0 0 6px #fde3c8}}
+@keyframes blink{50%{background:#fff3c4;border-color:var(--orange)}}
+
+.overlay{position:fixed;inset:0;background:rgba(59,47,42,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.overlay.show{display:flex}
+.modal{position:relative;background:var(--paper);border:4px solid var(--ink);border-radius:var(--wob);
+  padding:28px 32px;max-width:680px;width:100%;max-height:96vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.x{position:absolute;top:10px;right:10px;width:52px;height:52px;border:3px solid var(--ink);border-radius:50%;
+  background:#fff;padding:0;display:flex;align-items:center;justify-content:center}
+.x svg{width:24px;height:24px}
+.modal h2{margin:0;font-size:clamp(28px,5vmin,40px);font-weight:400}
+.big-me{width:min(20vmin,130px);height:min(20vmin,130px);object-fit:contain;animation:wiggle .6s ease-in-out infinite}
+.eqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(7em,1fr));gap:4px 18px;width:100%;font-size:clamp(18px,3vmin,24px);font-weight:800}
+.stamp{display:none;border:4px solid #d0508a;color:#d0508a;border-radius:var(--wob2);padding:.2em .8em;
+  font-size:clamp(22px,3.8vmin,30px);transform:rotate(-4deg);background:#fff}
+.stamp.show{display:block}
+@keyframes popin{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg) translateY(-4px)}75%{transform:rotate(10deg) translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+/* 舊版 iPad 除錯：程式出錯或沒有執行時，畫面左下角顯示原因，方便拍照回報 */
+(function(){
+  function note(t){
+    var d = document.getElementById('diag');
+    if (!d){ d = document.createElement('div'); d.id = 'diag';
+      d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:90vw;background:#fff3f0;color:#9b1c1c;border:2px solid #9b1c1c;border-radius:8px;padding:6px 10px;font:14px/1.4 sans-serif';
+      (document.body || document.documentElement).appendChild(d); }
+    d.textContent += (d.textContent ? '／' : '') + t;
+  }
+  window.addEventListener('error', function(e){ note('錯誤：' + e.message + '（第 ' + e.lineno + ' 行）'); });
+  window.addEventListener('load', function(){ setTimeout(function(){ if (!window.__ok) note('程式沒有執行（' + navigator.userAgent.replace(/.*OS ([\d_]+).*/, 'iOS $1') + '）'); }, 1500); });
+})();
+</script>
+</head>
+<body>
+
+<section class="screen show" id="start">
+  <a class="backlink" href="cat-div.html#divmake">← 回到上一頁</a>
+  <svg class="hero" viewBox="0 0 420 200" aria-hidden="true">
+    <g fill="#fff" stroke="#3b2f2a" stroke-width="5">
+      <ellipse cx="75" cy="105" rx="62" ry="58"/><ellipse cx="210" cy="100" rx="62" ry="58"/><ellipse cx="345" cy="105" rx="62" ry="58"/>
+    </g>
+    <g fill="#f08a3c" stroke="#3b2f2a" stroke-width="3">
+      <circle cx="55" cy="105" r="18"/><circle cx="95" cy="105" r="18"/>
+      <circle cx="190" cy="100" r="18"/><circle cx="230" cy="100" r="18"/>
+      <circle cx="325" cy="105" r="18"/><circle cx="365" cy="105" r="18"/>
+    </g>
+    <g font-family="sans-serif" font-weight="900" font-size="30" fill="#2f9e97" text-anchor="middle">
+      <text x="75" y="196">2</text><text x="210" y="196">4</text><text x="345" y="196">6</text>
+    </g>
+  </svg>
+  <h1 class="title" id="titleTx"></h1>
+  <div class="badge" id="lvStart"></div>
+  <button class="btn" id="goStart">
+    <svg viewBox="0 0 48 48"><path d="M16 10 L38 24 L16 38 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg><span id="startTx"></span>
+  </button>
+</section>
+
+<section class="screen" id="draw">
+  <div class="draw-top">
+    <div class="draw-head" id="drawTx"></div>
+    <div class="clock" id="clock" role="timer" aria-label="剩下的時間">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M8 20 A10 10 0 0 1 22 8 Z M56 20 A10 10 0 0 0 42 8 Z" fill="#f7c948" stroke="#3b2f2a" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M18 56 l-5 6 M46 56 l5 6" stroke="#3b2f2a" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="32" cy="36" r="24" fill="#fff" stroke="#3b2f2a" stroke-width="3.5"/>
+        <circle class="pie" cx="32" cy="36" r="10" fill="none" stroke="#bfe6e2" stroke-width="20"
+          stroke-dasharray="62.83" stroke-dashoffset="0" transform="rotate(-90 32 36)"/>
+        <circle cx="24.5" cy="33" r="2.8" fill="#3b2f2a"/><circle cx="39.5" cy="33" r="2.8" fill="#3b2f2a"/>
+        <circle cx="20" cy="40" r="3" fill="#f6a5a0" opacity=".8"/><circle cx="44" cy="40" r="3" fill="#f6a5a0" opacity=".8"/>
+        <path id="clkMouth" d="M27 41 Q32 46 37 41" fill="none" stroke="#3b2f2a" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+      <b id="clockN"></b>
+    </div>
+  </div>
+  <canvas id="pad"></canvas>
+  <div class="tools" id="tools"></div>
+  <div class="row">
+    <button class="icon-btn" id="clearPad" aria-label="擦掉重畫"><svg viewBox="0 0 48 48"><path d="M12 15h24M19 15v-4h10v4M15 15l2 24h14l2-24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="btn" id="doneDraw" disabled><svg viewBox="0 0 48 48"><path d="M10 25 L20 35 L38 13" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="doneTx"></span></button>
+  </div>
+</section>
+
+<section class="screen" id="play">
+  <div class="bar">
+    <div class="me"><img id="meImg" alt="我的角色"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="bar-r"><button class="tourbtn" id="tourBtn" type="button"><b aria-hidden="true">?</b><span id="tourTx"></span></button><div class="badge" id="lvPlay"></div></div>
+  </div>
+  <div class="stage">
+    <div class="bookbox"><div class="tabs" id="tabs"></div><div class="book" id="book"></div></div>
+    <div class="right">
+      <div class="pwrap">
+        <div class="pic" id="pic"><div class="pile" id="pile" hidden></div><div class="groups" id="groups"></div></div>
+        <div class="lid" id="lid">?</div>
+        <div class="count" id="count"></div>
+      </div>
+      <div class="eq" id="eq"></div>
+      <div class="pad" id="pad2"></div>
+      <button class="btn again" id="again"></button>
+    </div>
+  </div>
+</section>
+
+<div class="overlay" id="doneBox">
+  <div class="modal" role="dialog" aria-modal="true">
+    <button class="x" id="closeDone" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button>
+    <img class="big-me" id="bigMe" alt="">
+    <h2 id="doneTitle"></h2>
+    <div class="eqs" id="eqs"></div>
+    <div class="stamp" id="stamp"></div>
+    <div class="row">
+      <button class="btn" id="playAgain"></button>
+      <button class="btn white" id="redraw"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+/* ---------- 設定：網址參數（老師用 divmake-qr.html 產生 QR Code，和乘法工廠一樣）----------
+   題目是「a × □ = 積」：每盤 a 個，要幾盤才有這麼多（包含除，除法的前一步；不出 □ × b，避免和平分混在一起）
+   t＝每盤幾個（被乘數，1～9，逗號分開，預設 2,5）
+   m＝答案的範圍（有幾盤／幾排），預設 2-5，和乘法工廠一樣；可以到 1-9
+   v＝擺法：mix（盤子、排排站輪流，預設）、plate（盤子）、row（排排站）
+   level＝等級 1～5 */
+const Q = new URLSearchParams(location.search);
+const LV = Math.min(5, Math.max(1, parseInt(Q.get('level'), 10) || 1));
+let TABLES = (Q.get('t') || '2,5').split(',').map(Number).filter(x => x >= 1 && x <= 9);
+TABLES = [...new Set(TABLES)].sort((a,b) => a-b); if (!TABLES.length) TABLES = [2,5];
+let [MLO, MHI] = (Q.get('m') || '2-5').split('-').map(Number);
+if (!(MLO >= 1 && MLO <= 9)) MLO = 2; if (!(MHI >= 1 && MHI <= 9)) MHI = 5; if (MHI < MLO) [MLO, MHI] = [MHI, MLO];
+const VIEW = ['plate','row','mix'].includes(Q.get('v')) ? Q.get('v') : 'mix';
+const MULTS = Array.from({length: MHI - MLO + 1}, (_,i) => MLO + i);
+const COLORS = ['#7a4a24','#2b2b2b','#e0584a','#3a6fd8','#f2b33d'];
+
+/* ---------- 注音（同 mulpic.html、make10.html 的做法）---------- */
+const WORDS = {
+  '一個':'ㄧˊ ˙ㄍㄜ', '角色':'ㄐㄧㄠˇ ㄙㄜˋ', '數字':'ㄕㄨˋ ㄗˋ', '重畫':'ㄔㄨㄥˊ ㄏㄨㄚˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ',
+  '跳著':'ㄊㄧㄠˋ ˙ㄓㄜ', '盤子':'ㄆㄢˊ ˙ㄗ', '空格':'ㄎㄨㄥˋ ㄍㄜˊ', '數數':'ㄕㄨˇ ㄕㄨˇ', '卡片':'ㄎㄚˇ ㄆㄧㄢˋ', '知道':'ㄓ ㄉㄠˋ',
+};
+const ZY = {
+  '時':'ㄕˊ','間':'ㄐㄧㄢ','到':'ㄉㄠˋ',
+  '我':'ㄨㄛˇ','的':'˙ㄉㄜ','工':'ㄍㄨㄥ','廠':'ㄔㄤˇ','開':'ㄎㄞ','始':'ㄕˇ','第':'ㄉㄧˋ','級':'ㄐㄧˊ','畫':'ㄏㄨㄚˋ','一':'ㄧ',
+  '個':'ㄍㄜˋ','你':'ㄋㄧˇ','好':'ㄏㄠˇ','了':'˙ㄌㄜ','選':'ㄒㄩㄢˇ','張':'ㄓㄤ','卡':'ㄎㄚˇ','再':'ㄗㄞˋ','有':'ㄧㄡˇ','幾':'ㄐㄧˇ',
+  '對':'ㄉㄨㄟˋ','要':'ㄧㄠˋ','看':'ㄎㄢˋ','圖':'ㄊㄨˊ','記':'ㄐㄧˋ','住':'ㄓㄨˋ','蓋':'ㄍㄞˋ','偷':'ㄊㄡ','下':'ㄒㄧㄚˋ','玩':'ㄨㄢˊ',
+  '可':'ㄎㄜˇ','以':'ㄧˇ','拿':'ㄋㄚˊ','給':'ㄍㄟˇ','老':'ㄌㄠˇ','師':'ㄕ','全':'ㄑㄩㄢˊ','部':'ㄅㄨˋ','都':'ㄉㄡ','收':'ㄕㄡ',
+  '集':'ㄐㄧˊ','算':'ㄙㄨㄢˋ','等':'ㄉㄥˇ','於':'ㄩˊ','次':'ㄘˋ','乘':'ㄔㄥˊ','法':'ㄈㄚˇ','每':'ㄇㄟˇ','盤':'ㄆㄢˊ','排':'ㄆㄞˊ',
+  '放':'ㄈㄤˋ','點':'ㄉㄧㄢˇ','滿':'ㄇㄢˇ','共':'ㄍㄨㄥˋ','多':'ㄉㄨㄛ','前':'ㄑㄧㄢˊ','後':'ㄏㄡˋ','反':'ㄈㄢˇ','列':'ㄌㄧㄝˋ',
+  '除':'ㄔㄨˊ','堆':'ㄉㄨㄟ','跳':'ㄊㄧㄠˋ','進':'ㄐㄧㄣˋ','裡':'ㄌㄧˇ','還':'ㄏㄞˊ','想':'ㄒㄧㄤˇ','數':'ㄕㄨˇ','空':'ㄎㄨㄥˋ','填':'ㄊㄧㄢˊ',
+  '片':'ㄆㄧㄢˋ','色':'ㄙㄜˋ','角':'ㄐㄧㄠˇ','分':'ㄈㄣ','導':'ㄉㄠˇ','覽':'ㄌㄢˇ','步':'ㄅㄨˋ','上':'ㄕㄤˋ','不':'ㄅㄨˋ','知':'ㄓ','道':'ㄉㄠˋ',
+  '就':'ㄐㄧㄡˋ','這':'ㄓㄜˋ','是':'ㄕˋ',
+  '出':'ㄔㄨ','式':'ㄕˋ','寫':'ㄒㄧㄝˇ','在':'ㄗㄞˋ','面':'ㄇㄧㄢˋ','答':'ㄉㄚˊ','案':'ㄢˋ','確':'ㄑㄩㄝˋ','定':'ㄉㄧㄥˋ',
+};
+const BPMF = __BPMF__;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isHan = ch => /[㐀-鿿]/.test(ch);
+function yiTone(next){
+  if (!next || !next.py) return 'ㄧ';
+  const p = next.py, t = p[p.length-1];
+  return t === 'ˋ' || p[0] === '˙' ? 'ㄧˊ' : 'ㄧˋ';
+}
+function zy(str){
+  const ch = [...String(str)], seq = [];
+  for (let i = 0; i < ch.length;){
+    let hit = null;
+    for (let L = 3; L >= 2 && !hit; L--){ const w = ch.slice(i, i+L).join(''); if (w.length === L && WORDS[w]) hit = [w, WORDS[w].split(' ')]; }
+    if (hit){ [...hit[0]].forEach((c,k) => seq.push({c, py:hit[1][k]})); i += [...hit[0]].length; continue; }
+    const c = ch[i]; seq.push({c, py: isHan(c) ? ZY[c] || null : null}); i++;
+  }
+  seq.forEach((x,i) => { if (x.c === '一') x.py = yiTone(seq[i+1]); });
+  return '<span class="zyt">' + seq.map(x => {
+    if (!x.py) return esc(x.c);
+    const k = (BPMF[x.c] || []).indexOf(x.py);
+    return k > 0 ? x.c + String.fromCodePoint(0xE01E0 + k) : x.c;
+  }).join('') + '</span>';
+}
+const T = s => String(s).split(/(\{[^}]*\})/).map(p => p[0] === '{' ? `<span class="n">${esc(p.slice(1,-1))}</span>` : (p ? zy(p) : '')).join('');
+const $ = s => document.querySelector(s);
+const put = (sel, s) => { $(sel).innerHTML = T(s); };
+put('#titleTx', '我的除法工廠'); put('#tourTx', '導覽'); put('#startTx', '開始'); put('#drawTx', '畫一個你的角色'); put('#doneTx', '畫好了');
+put('#lvStart', `第{${LV}}級`); put('#lvPlay', `第{${LV}}級`);
+put('#again', '再玩一次'); put('#playAgain', '再玩一次'); put('#redraw', '重畫角色'); put('#doneTitle', '全部都收集好了！');
+put('#stamp', '可以挑戰下一級了！拿給老師看');
+
+let actx = null;
+function pop(f){
+  try{
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*1.5, t+.08);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t+.01); g.gain.exponentialRampToValueAtTime(.0001, t+.16);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+.17);
+  }catch(e){}
+}
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
+const say = s => put('#prompt', s);
+
+/* ---------- 畫角色（同湊十工廠）---------- */
+const cv = $('#pad'), ctx = cv.getContext('2d');
+const LW = 14;
+let dpr = 1, color = COLORS[0], drawing = false, strokes = 0, bb = null, cssW = 0, charURL = null;
+$('#tools').innerHTML = COLORS.map((c,i) =>
+  `<button class="sw${i===0?' on':''}" data-c="${c}" style="background:${c}" aria-label="顏色"></button>`).join('');
+$('#tools').addEventListener('click', e => {
+  const b = e.target.closest('.sw'); if (!b) return;
+  color = b.dataset.c;
+  document.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s === b));
+});
+function setupPad(){
+  const r = cv.getBoundingClientRect();
+  dpr = window.devicePixelRatio || 1; cssW = r.width;
+  cv.width = Math.round(r.width*dpr); cv.height = Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = LW;
+  clearPad();
+}
+function clearPad(){ ctx.clearRect(0,0,cv.width,cv.height); strokes = 0; bb = null; $('#doneDraw').disabled = true; }
+function grow(x,y){
+  if (!bb) bb = {x0:x,y0:y,x1:x,y1:y};
+  bb.x0 = Math.min(bb.x0,x); bb.y0 = Math.min(bb.y0,y); bb.x1 = Math.max(bb.x1,x); bb.y1 = Math.max(bb.y1,y);
+}
+function pt(e){ const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = true;
+  const [x,y] = pt(e); ctx.strokeStyle = color;
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+.1,y+.1); ctx.stroke(); grow(x,y);
+});
+cv.addEventListener('pointermove', e => {
+  if (!drawing) return; e.preventDefault();
+  const [x,y] = pt(e); ctx.lineTo(x,y); ctx.stroke(); grow(x,y);
+});
+const endStroke = () => { if (!drawing) return; drawing = false; strokes++; $('#doneDraw').disabled = false; };
+cv.addEventListener('pointerup', endStroke);
+cv.addEventListener('pointercancel', endStroke);
+function exportChar(){
+  const p = LW, x0 = Math.max(0, bb.x0-p), y0 = Math.max(0, bb.y0-p);
+  const x1 = Math.min(cssW, bb.x1+p), y1 = Math.min(cssW, bb.y1+p);
+  const w = Math.max(1, x1-x0), h = Math.max(1, y1-y0);
+  const S = 256, out = document.createElement('canvas'); out.width = out.height = S;
+  const sc = Math.min(224/w, 224/h, 2.5), dw = w*sc, dh = h*sc;
+  out.getContext('2d').drawImage(cv, x0*dpr, y0*dpr, w*dpr, h*dpr, (S-dw)/2, (S-dh)/2, dw, dh);
+  return out.toDataURL('image/png');
+}
+/* 畫畫計時：預設 60 秒（網址可加 dt＝秒數，20～300），時間到直接進入練習；
+   一筆都沒畫的話，用目前選的顏色做一個圓臉角色 */
+const DRAW_SEC = Math.min(300, Math.max(20, parseInt(Q.get('dt'), 10) || 60));
+const clock = $('#clock'), PIE = 62.83;
+let drawTimer = null, drawLeft = 0, timeUpT = null;
+function tickClock(){
+  clock.querySelector('.pie').style.strokeDashoffset = PIE * (1 - drawLeft / DRAW_SEC);
+  $('#clockN').textContent = drawLeft;
+  clock.classList.toggle('hurry', drawLeft > 0 && drawLeft <= 10);
+}
+function stopDrawTimer(){ clearInterval(drawTimer); clearTimeout(timeUpT); drawTimer = timeUpT = null; }
+function startDrawTimer(){
+  stopDrawTimer(); drawLeft = DRAW_SEC; tickClock();
+  drawTimer = setInterval(() => { drawLeft--; tickClock(); if (drawLeft <= 0) timeUp(); }, 1000);
+}
+function timeUp(){
+  stopDrawTimer();
+  if (!$('#draw').classList.contains('show')) return;
+  endStroke(); cv.style.pointerEvents = 'none';
+  clock.classList.remove('hurry'); clock.classList.add('ring');
+  $('#clkMouth').setAttribute('d', 'M29 42 a3 3.6 0 1 0 6 0 a3 3.6 0 1 0 -6 0');
+  put('#drawTx', '時間到！');
+  timeUpT = setTimeout(finishDraw, 1300);
+}
+function defaultChar(){
+  const S = 256, out = document.createElement('canvas'); out.width = out.height = S;
+  const g = out.getContext('2d'), dot = (x,y,r,c) => { g.fillStyle = c; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); };
+  dot(128,128,100,color);
+  dot(94,112,22,'#fff'); dot(162,112,22,'#fff'); dot(98,116,11,'#2b2b2b'); dot(158,116,11,'#2b2b2b');
+  g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineCap = 'round';
+  g.beginPath(); g.arc(128,150,34,.2*Math.PI,.8*Math.PI); g.stroke();
+  return out.toDataURL('image/png');
+}
+function finishDraw(){
+  stopDrawTimer();
+  charURL = strokes ? exportChar() : defaultChar();
+  $('#meImg').src = charURL; $('#bigMe').src = charURL;
+  startRound();
+}
+function goDraw(){
+  show('draw'); setupPad(); cv.style.pointerEvents = '';
+  clock.classList.remove('ring'); $('#clkMouth').setAttribute('d', 'M27 41 Q32 46 37 41');
+  put('#drawTx', '畫一個你的角色');
+  startDrawTimer();
+}
+$('#clearPad').addEventListener('click', clearPad);
+$('#doneDraw').addEventListener('click', () => { if (strokes) finishDraw(); });
+
+/* ---------- 收集冊（每盤幾個一個分頁；卡片正面是一共有幾個） ---------- */
+const book = $('#book'), tabs = $('#tabs'), pic = $('#pic'), pile = $('#pile'), groups = $('#groups'), eq = $('#eq'), pad = $('#pad2'), lid = $('#lid'), count = $('#count');
+let collected = new Set(), tab = TABLES[0], cur = null, phase = 'pick', misses = 0, timers = [], viewFlip = Math.random() < .5;
+const key = (a,b) => a + 'x' + b;
+const total = () => TABLES.length * MULTS.length;
+const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+function stopTimers(){ timers.forEach(clearTimeout); timers = []; }
+function img(){ const m = new Image(); m.src = charURL; m.alt = ''; return m; }
+
+function renderTabs(){
+  tabs.innerHTML = TABLES.map(t => {
+    const full = MULTS.every(b => collected.has(key(t,b)));
+    return `<button class="tab${t===tab?' on':''}${full?' full':''}" data-t="${t}">${T(`每{${t}}個`)}</button>`;
+  }).join('');
+  tabs.style.display = TABLES.length > 1 ? 'flex' : 'none';
+}
+function renderBook(){
+  book.innerHTML = MULTS.map(b => {
+    const a = tab, p = a*b, got = collected.has(key(a,b));
+    return `<button class="card${got?' got':''}" data-b="${b}" ${got?'disabled':''} aria-label="${p}">
+      <div class="inner"><div class="face front big">${p}</div>
+        <div class="face back"><img src="${charURL}" alt="">${a}×${b}<br>=${p}</div>
+      </div></button>`;
+  }).join('');
+}
+tabs.addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b || phase !== 'pick') return;
+  tab = +b.dataset.t; renderTabs(); renderBook();
+});
+
+/* ---------- 一堆角色＋盤子／排排站 ----------
+   cur.pile＝上面還有一堆角色（第 1 級、第 2 級猜錯後）；盤子先排好位置但藏起來（.wait），放進角色才出現 */
+function pileSize(n, W, H){
+  for (let s = 64; s > 6; s--){ const cols = Math.max(1, Math.floor((W + 3) / (s + 3))); if (Math.ceil(n / cols) * (s + 3) - 3 <= H) return s; }
+  return 6;
+}
+function layout(){
+  const a = cur.a, b = cur.b, W = pic.clientWidth - 28, HALL = pic.clientHeight - 28;
+  const PH = cur.pile ? Math.floor(HALL * .36) : 0, H = HALL - (cur.pile ? PH + 8 : 0);
+  pic.classList.toggle('split', !!cur.pile); pile.hidden = !cur.pile;
+  if (cur.pile){
+    pile.style.height = PH + 'px';
+    const s = pileSize(a * b, W - 14, PH - 14);
+    pile.querySelectorAll('img').forEach(m => { m.style.width = m.style.height = s + 'px'; });
+  }
+  const kids = [...groups.children];
+  if (cur.view === 'plate'){
+    const cols = b <= 3 ? b : b === 4 ? 2 : b <= 6 ? 3 : Math.ceil(b / 2), rows = Math.ceil(b / cols);
+    const size = Math.floor(Math.min((W - (cols-1)*12) / cols, (H - (rows-1)*12) / rows));
+    const ic = Math.ceil(Math.sqrt(a)), ir = Math.ceil(a / ic);
+    const it = Math.floor(size * .62 / Math.max(ic, ir));
+    groups.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+    kids.forEach(g => { g.style.width = g.style.height = size + 'px'; g.style.gridTemplateColumns = `repeat(${ic}, ${it}px)`; g.style.gridAutoRows = it + 'px'; });
+  } else {
+    const rh = Math.floor((H - (b-1)*6) / b), it = Math.max(4, Math.floor(Math.min(rh - 8, (W - 70 - a*3) / a)));
+    groups.style.gridTemplateColumns = `${Math.min(W - 50, a*(it+3) + 16)}px`;
+    kids.forEach(g => { g.style.height = rh + 'px'; g.querySelectorAll('img').forEach(m => { m.style.width = m.style.height = it + 'px'; }); });
+    groups.dataset.it = it;
+  }
+}
+function buildGroups(filled){
+  const {b, view} = cur;
+  groups.style.gap = view === 'plate' ? '12px' : '6px';
+  groups.innerHTML = Array.from({length:b}, (_,i) => `<div class="grp ${view === 'plate' ? 'plate' : 'line'}${filled ? '' : ' wait'}" data-i="${i}"></div>`).join('');
+  pile.innerHTML = '';
+  if (!filled) for (let k = 0; k < cur.a * cur.b; k++) pile.appendChild(img());
+  cur.pile = !filled; cur.done = filled ? b : 0;
+  layout();
+  if (filled) [...groups.children].forEach(g => fillGroup(g, false));
+}
+function fillGroup(g, sound){
+  if (g.classList.contains('full')) return;
+  g.classList.remove('wait');
+  const it = cur.view === 'row' ? +groups.dataset.it : 0;
+  for (let k = 0; k < cur.a; k++){
+    const m = img(); if (it){ m.style.width = m.style.height = it + 'px'; }
+    g.appendChild(m);
+  }
+  g.classList.add('full');
+  if (sound) pop(560 + (+g.dataset.i)*50);
+}
+/* 從那一堆拿出 a 個，放進下一個盤子；全部放完回傳 true */
+function takeOne(){
+  const left = [...pile.querySelectorAll('img:not(.out)')];
+  left.slice(-cur.a).forEach(m => { m.classList.add('out'); later(() => m.remove(), 260); });
+  fillGroup(groups.children[cur.done], true); cur.done++;
+  if (cur.done < cur.b) return false;
+  pile.classList.remove('go');
+  later(() => { cur.pile = false; layout(); }, 320);
+  return true;
+}
+function showTot(i){
+  const g = groups.children[i]; if (!g || g.querySelector('.tot')) return;
+  const s = document.createElement('span'); s.className = 'tot'; s.textContent = (i+1) * cur.a; g.appendChild(s);
+}
+const showAllTot = () => { for (let i = 0; i < cur.b; i++) showTot(i); };
+const U = () => cur.view === 'plate' ? '盤' : '排';
+
+/* ---------- 算式與數字鍵（答案都是 1～9，點一下就判斷，不用按確定） ---------- */
+pad.innerHTML = [1,2,3,4,5,6,7,8,9].map(k => `<button class="num" data-k="${k}">${k}</button>`).join('');
+function setEq(){
+  const {a, b} = cur;
+  eq.innerHTML = `<div class="box">${a}</div><span>×</span><div class="box blank" id="b1"></div><span>=</span><div class="box">${a*b}</div>`;
+  eq.classList.add('show');
+}
+function ask(s){ phase = 'ans'; $('#b1').textContent = ''; $('#b1').classList.add('active'); pad.classList.add('show'); say(s); }
+pad.addEventListener('click', e => {
+  const btn = e.target.closest('.num'); if (!btn || phase !== 'ans') return;
+  const v = +btn.dataset.k; $('#b1').textContent = v; pop(600);
+  if (v === cur.b) return cur.guess ? autoSplit() : win();
+  wrong(btn);
+});
+function wrong(btn){
+  misses++; cur.tries++; phase = 'busy'; btn.classList.add('wrong');
+  const u = U();
+  later(() => {
+    btn.classList.remove('wrong'); $('#b1').textContent = '';
+    if (LV === 2 && cur.guess){               /* 第 2 級猜錯：自己分分看 */
+      cur.guess = false; pad.classList.remove('show'); $('#b1').classList.remove('active');
+      buildGroups(false); startFill(`分分看：每{${cur.a}}個放一${u}，點一下上面的角色`);
+      return;
+    }
+    if (lid.classList.contains('show')){ lid.classList.remove('show'); ask(LV === 4 ? '偷看一下，再想想看' : '看圖，再想想看'); return; }
+    if (LV === 1){ blinkGroups(); ask(`一${u}一${u}數數看，有幾${u}？`); return; }
+    showAllTot(); ask(`跳著數，數到{${cur.a * cur.b}}要幾${u}？`);
+  }, 700);
+}
+function blinkGroups(){ [...groups.children].forEach((g,i) => later(() => { g.classList.remove('blink'); void g.offsetWidth; g.classList.add('blink'); pop(500 + i*40); }, i * 260)); }
+
+/* ---------- 出題 ---------- */
+function clearAll(){
+  groups.innerHTML = ''; pile.innerHTML = ''; pile.hidden = true; pile.classList.remove('go'); pic.classList.remove('happy', 'split');
+  lid.classList.remove('show'); count.classList.remove('show'); eq.classList.remove('show'); pad.classList.remove('show');
+}
+function startRound(){
+  stopTimers(); collected = new Set(); cur = null; phase = 'pick'; misses = 0; tab = TABLES[0];
+  renderTabs(); renderBook(); clearAll(); $('#again').style.display = 'none';
+  show('play'); say('選一張數字卡');
+  if (window.Tour) later(() => { if (phase === 'pick' && !collected.size) Tour.auto('divmake', TOUR(), TOUR_OPT); }, 400);
+}
+function startFill(s){ phase = 'fill'; pile.classList.add('go'); say(s); }
+book.addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c || phase !== 'pick') return;
+  const b = +c.dataset.b, a = tab; if (collected.has(key(a,b))) return;
+  viewFlip = !viewFlip;
+  cur = {a, b, view: VIEW === 'mix' ? (viewFlip ? 'plate' : 'row') : VIEW, tries: 0, pile: false, done: 0, guess: false};
+  c.classList.add('now'); clearAll(); phase = 'busy';
+  const u = U(), p = a*b;
+  if (LV === 1){
+    buildGroups(false); setEq(); eq.classList.remove('show');
+    startFill(`{${p}}個，每{${a}}個放一${u}，點一下上面的角色`);
+  } else if (LV === 2){
+    buildGroups(false); setEq(); cur.guess = true;
+    ask(`{${p}}個，每${u}放{${a}}個，要幾${u}？`);
+  } else if (LV === 3){
+    buildGroups(true); setEq(); ask('看圖，空格要填幾？');
+  } else if (LV === 4){
+    buildGroups(true); setEq(); say('記住有幾' + u + '！');
+    let s = 3; count.textContent = s; count.classList.add('show');
+    const tick = () => {
+      s--;
+      if (s > 0){ count.textContent = s; later(tick, 1000); return; }
+      count.classList.remove('show'); lid.classList.add('show'); ask('蓋住了，空格要填幾？');
+    };
+    later(tick, 1000);
+  } else {
+    buildGroups(true); lid.classList.add('show'); setEq(); ask('空格要填幾？');
+  }
+});
+/* 第 2 級猜對：自動一盤一盤分好 */
+function autoSplit(){
+  phase = 'busy'; pad.classList.remove('show'); pop(880);
+  const step = () => { if (!takeOne()) later(step, 380); else later(win, 500); };
+  later(step, 300);
+}
+pile.addEventListener('click', () => {
+  if (phase !== 'fill' || !cur || !cur.pile) return;
+  if (takeOne()){
+    phase = 'busy';
+    later(() => { eq.classList.add('show'); ask(`放好了，有幾${U()}？`); }, 450);
+  }
+});
+function win(){
+  phase = 'yay'; pad.classList.remove('show');
+  const {a, b} = cur, p = a*b;
+  $('#b1').textContent = b; $('#b1').classList.remove('active'); $('#b1').classList.add('ok');
+  lid.classList.remove('show'); showAllTot(); pic.classList.add('happy'); pop(880); later(() => pop(1100), 140);
+  say(`對了！{${a}}乘{${b}}等於{${p}}`);
+  collected.add(key(a,b));
+  const card = book.querySelector(`.card[data-b="${b}"]`);
+  card.classList.remove('now'); card.classList.add('got'); card.disabled = true;
+  later(() => {
+    clearAll(); cur = null; renderTabs();
+    if (collected.size === total()){ phase = 'done'; openDone(); }
+    else {
+      phase = 'pick';
+      if (MULTS.every(m => collected.has(key(tab,m)))){ tab = TABLES.find(t => MULTS.some(m => !collected.has(key(t,m)))); renderTabs(); renderBook(); }
+      say('再選一張數字卡');
+    }
+  }, 2800);
+}
+
+/* ---------- 導覽（第一次進到收集冊才播；右上「導覽」可以重看）---------- */
+const TOUR_OPT = {size: 22, label: {skip: T('不看了'), prev: T('上一步'), next: T('下一步'), done: T('開始玩'), ok: T('知道了')}};
+const TOUR = () => [
+  {el:'#book', tap:'.card', titleHTML: T('選一張卡片'), text: T('卡片上是一共有幾個角色')},
+  {el:'#pic', titleHTML: T('放進盤子裡'), text: T('每次點一下，就有幾個角色跳進一個盤子。看看可以放幾盤')},
+  {el:'#tourBtn', titleHTML: T('想再看一次'), text: T('點這裡')},
+];
+$('#tourBtn').addEventListener('click', () => { if (window.Tour && phase === 'pick') Tour.run('divmake', TOUR(), TOUR_OPT); });
+
+/* ---------- 完成視窗 ---------- */
+function openDone(){
+  $('#eqs').innerHTML = TABLES.flatMap(a => MULTS.map(b => `<div>${a} × ${b} = ${a*b}</div>`)).join('');
+  $('#stamp').classList.toggle('show', LV < 5 && misses <= 1);
+  $('#doneBox').classList.add('show');
+}
+function closeDone(){
+  $('#doneBox').classList.remove('show');
+  if (phase === 'done'){ say('全部都收集好了！'); $('#again').style.display = 'inline-flex'; }
+}
+$('#closeDone').addEventListener('click', closeDone);
+$('#doneBox').addEventListener('click', e => { if (e.target.id === 'doneBox') closeDone(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#doneBox').classList.contains('show')) closeDone(); });
+$('#playAgain').addEventListener('click', () => { $('#doneBox').classList.remove('show'); startRound(); });
+$('#again').addEventListener('click', startRound);
+$('#redraw').addEventListener('click', () => { $('#doneBox').classList.remove('show'); stopTimers(); goDraw(); });
+$('#goStart').addEventListener('click', () => { pop(600); goDraw(); });
+window.__ok = true;
+window.addEventListener('resize', () => { if (cur && groups.children.length){ layout(); } });
+})();
+</script>
+<script src="tour.js"></script>
+</body>
+</html>
