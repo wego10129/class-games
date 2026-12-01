@@ -53,6 +53,9 @@ svg{display:block}
 .icon-btn svg{width:36px;height:36px}
 .icon-btn:active{transform:translate(2px,2px);box-shadow:none}
 .badge{border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:.15em .7em;font-size:clamp(20px,3.4vmin,28px);white-space:nowrap}
+.quit{font:inherit;font-size:clamp(16px,2.6vmin,20px);border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:.15em .6em;color:var(--ink);white-space:nowrap;min-height:44px}
+.quit.armed{background:#ffd3c4;border-color:#c2410c}
+#draw .quit{position:absolute;top:14px;left:16px}
 .backlink{position:absolute;top:14px;left:16px;font-size:18px;font-weight:800;color:var(--ink);text-decoration:none;
   border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:8px 14px}
 .title{font-size:clamp(34px,7vmin,58px);margin:0;letter-spacing:.04em;font-weight:400}
@@ -183,7 +186,7 @@ svg{display:block}
 <body>
 
 <section class="screen show" id="start">
-  <a class="backlink" href="cat-tablet.html#mulmake">← 回到上一頁</a>
+  <a class="backlink" href="cat-mul.html#mulmake">← 回到上一頁</a>
   <svg class="hero" viewBox="0 0 420 200" aria-hidden="true">
     <g fill="#fff" stroke="#3b2f2a" stroke-width="5">
       <ellipse cx="75" cy="105" rx="62" ry="58"/><ellipse cx="210" cy="100" rx="62" ry="58"/><ellipse cx="345" cy="105" rx="62" ry="58"/>
@@ -205,6 +208,7 @@ svg{display:block}
 </section>
 
 <section class="screen" id="draw">
+  <button class="quit" id="quitDraw" type="button"></button>
   <div class="draw-top">
     <div class="draw-head" id="drawTx"></div>
     <div class="clock" id="clock" role="timer" aria-label="剩下的時間">
@@ -233,7 +237,7 @@ svg{display:block}
   <div class="bar">
     <div class="me"><img id="meImg" alt="我的角色"></div>
     <div class="prompt" id="prompt"></div>
-    <div class="badge" id="lvPlay"></div>
+    <div class="badge" id="lvPlay"></div><button class="quit" id="quitPlay" type="button"></button>
   </div>
   <div class="stage">
     <div class="bookbox"><div class="tabs" id="tabs"></div><div class="book" id="book"></div></div>
@@ -295,6 +299,7 @@ const ZY = {
   '集':'ㄐㄧˊ','算':'ㄙㄨㄢˋ','等':'ㄉㄥˇ','於':'ㄩˊ','次':'ㄘˋ','乘':'ㄔㄥˊ','法':'ㄈㄚˇ','每':'ㄇㄟˇ','盤':'ㄆㄢˊ','排':'ㄆㄞˊ',
   '放':'ㄈㄤˋ','點':'ㄉㄧㄢˇ','滿':'ㄇㄢˇ','共':'ㄍㄨㄥˋ','多':'ㄉㄨㄛ','前':'ㄑㄧㄢˊ','後':'ㄏㄡˋ','反':'ㄈㄢˇ','列':'ㄌㄧㄝˋ',
   '出':'ㄔㄨ','式':'ㄕˋ','寫':'ㄒㄧㄝˇ','在':'ㄗㄞˋ','面':'ㄇㄧㄢˋ','答':'ㄉㄚˊ','案':'ㄢˋ','確':'ㄑㄩㄝˋ','定':'ㄉㄧㄥˋ',
+  '離':'ㄌㄧˊ','按':'ㄢˋ',
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -656,6 +661,16 @@ $('#playAgain').addEventListener('click', () => { $('#doneBox').classList.remove
 $('#again').addEventListener('click', startRound);
 $('#redraw').addEventListener('click', () => { $('#doneBox').classList.remove('show'); stopTimers(); goDraw(); });
 $('#goStart').addEventListener('click', () => { pop(600); goDraw(); });
+/* 遊戲中的出口（手冊：學生要有出口）：連按兩下才離開，第一下變成「再按一次離開」，3 秒沒按就恢復；
+   離開回到開始畫面（角色和收集到的卡片不保留） */
+let quitArm = 0;
+const quitBtns = ['#quitDraw', '#quitPlay'];
+function disarmQuit(){ clearTimeout(quitArm); quitArm = 0; quitBtns.forEach(q => { put(q, '← 離開'); $(q).classList.remove('armed'); }); }
+quitBtns.forEach(q => $(q).addEventListener('click', () => {
+  if (!quitArm){ quitBtns.forEach(x => { put(x, '再按一次離開'); $(x).classList.add('armed'); }); quitArm = setTimeout(disarmQuit, 3000); return; }
+  disarmQuit(); stopTimers(); stopDrawTimer(); $('#doneBox').classList.remove('show'); phase = 'pick'; show('start');
+}));
+disarmQuit();
 window.__ok = true;
 window.addEventListener('resize', () => { if (cur && groups.children.length){ layout(); } });
 })();

@@ -239,7 +239,7 @@ main>[data-screen]{flex:1;min-height:0;display:flex;flex-direction:column;gap:12
 <div class="wrap">
   <header class="top">
     <div class="brand"><span class="tagk">(&#12288;)</span><h1 id="title">列式練習</h1><span class="badge" id="verBadge"></span></div>
-    <div class="row"><a class="btn sm" id="backBtn" href="cat-addsub.html#plusnminus" style="text-decoration:none;color:inherit">← 回到上一頁</a><button class="btn sm" id="homeBtn" type="button" hidden>回首頁</button></div>
+    <div class="row"><a class="btn sm" id="backBtn" href="cat-addsub.html#plusnminus" style="text-decoration:none;color:inherit">← 回到上一頁</a><button class="btn sm" id="homeBtn" type="button" hidden>← 回到關卡選單</button></div>
   </header>
   <main>
     <section data-screen="home"><div id="home"></div></section>
@@ -515,11 +515,17 @@ let screen = 'home', G = null, D = null;
 function show(name){
   screen = name;
   document.querySelectorAll('[data-screen]').forEach(s => s.hidden = s.dataset.screen!==name);
-  $('#homeBtn').hidden = name==='home';
+  $('#homeBtn').hidden = name==='home'; if (homeArm) disarmHome();
   $('#backBtn').hidden = name!=='home';
   if (name==='home') renderHome();
 }
-$('#homeBtn').addEventListener('click', () => { G = null; D = null; show('home'); });
+/* 練習中的出口：連按兩下才離開（第一下變成「再按一次離開」，3 秒沒按就恢復），避免誤按 */
+var homeArm = 0;
+function disarmHome(){ clearTimeout(homeArm); homeArm = 0; const b = $('#homeBtn'); b.textContent = '← 回到關卡選單'; b.style.background = ''; }
+$('#homeBtn').addEventListener('click', () => {
+  if (screen === 'game' && !homeArm){ const b = $('#homeBtn'); b.textContent = '再按一次離開'; b.style.background = '#FFD3C4'; homeArm = setTimeout(disarmHome, 3000); return; }
+  disarmHome(); G = null; D = null; show('home');
+});
 
 function lightsHTML(){
   let h = `<div class="lgrid"><span class="hd" style="text-align:left">題型</span>`;

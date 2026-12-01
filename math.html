@@ -207,7 +207,7 @@ main>[data-screen]{flex:1;min-height:0;display:flex;flex-direction:column;gap:12
     <div class="brand"><span class="tagk">+−</span><h1 id="title">加減法小練習</h1><span class="badge" id="verBadge"></span></div>
     <div class="row">
       <button class="btn sm" id="soundBtn" type="button">聲音：開</button>
-      <a class="btn sm" id="backBtn" href="cat-addsub.html#math" style="text-decoration:none;color:inherit">← 回到上一頁</a><button class="btn sm" id="homeBtn" type="button" hidden>回首頁</button>
+      <a class="btn sm" id="backBtn" href="cat-addsub.html#math" style="text-decoration:none;color:inherit">← 回到上一頁</a><button class="btn sm" id="homeBtn" type="button" hidden>← 回到關卡選單</button>
     </div>
   </header>
 
@@ -363,11 +363,17 @@ let screen = 'home', G = null, range = 'r20';
 function show(name){
   screen = name;
   document.querySelectorAll('[data-screen]').forEach(s => s.hidden = s.dataset.screen!==name);
-  $('#homeBtn').hidden = name==='home';
+  $('#homeBtn').hidden = name==='home'; if (homeArm) disarmHome();
   $('#backBtn').hidden = name!=='home';
   if (name==='home') renderHome();
 }
-$('#homeBtn').addEventListener('click', () => { G = null; show('home'); });
+/* 練習中的出口：連按兩下才離開（第一下變成「再按一次離開」，3 秒沒按就恢復），避免誤按 */
+var homeArm = 0;
+function disarmHome(){ clearTimeout(homeArm); homeArm = 0; const b = $('#homeBtn'); b.textContent = '← 回到關卡選單'; b.style.background = ''; }
+$('#homeBtn').addEventListener('click', () => {
+  if (screen === 'game' && !homeArm){ const b = $('#homeBtn'); b.textContent = '再按一次離開'; b.style.background = '#FFD3C4'; homeArm = setTimeout(disarmHome, 3000); return; }
+  disarmHome(); G = null; show('home');
+});
 
 /* ---------- 加法表、減法表 ---------- */
 function tableHTML(rng, op, opts){

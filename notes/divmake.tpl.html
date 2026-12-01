@@ -55,6 +55,23 @@ svg{display:block}
 .icon-btn svg{width:36px;height:36px}
 .icon-btn:active{transform:translate(2px,2px);box-shadow:none}
 .badge{border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:.15em .7em;font-size:clamp(20px,3.4vmin,28px);white-space:nowrap}
+.quit{font:inherit;font-size:clamp(16px,2.6vmin,20px);border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:.15em .6em;color:var(--ink);white-space:nowrap;min-height:44px}
+.quit.armed{background:#ffd3c4;border-color:#c2410c}
+#draw .quit{position:absolute;top:14px;left:16px}
+.demo-block{position:fixed;inset:0;z-index:9000;cursor:default}
+.demo-cap{position:fixed;left:2vmin;bottom:7vmin;z-index:9002;max-width:min(38vw,460px);background:#fffbe6;border:4px solid var(--ink);border-radius:var(--wob2);
+  box-shadow:0 6px 0 rgba(0,0,0,.25);padding:.25em .9em;font-size:clamp(20px,3.8vmin,34px);text-align:left;pointer-events:none;transition:opacity .25s}
+.demo-cap.hide{opacity:0}
+.demo-tag{position:fixed;left:12px;bottom:12px;z-index:9002;background:var(--ink);color:#fff;border-radius:10px;padding:2px 10px;font:900 15px sans-serif;pointer-events:none}
+.demo-finger{position:fixed;left:0;top:0;width:64px;height:76px;z-index:9003;pointer-events:none;transition:transform .7s cubic-bezier(.4,.1,.3,1);filter:drop-shadow(2px 4px 3px rgba(0,0,0,.35))}
+.demo-finger.fast{transition-duration:.06s}
+.demo-finger svg{width:100%;height:100%}
+.demo-finger .ring{position:absolute;left:-2px;top:-11px;width:28px;height:28px;border-radius:50%;border:4px solid #f08a3c;opacity:0}
+.demo-finger.tap .ring{animation:dring .45s ease-out}
+.demo-finger.tap svg{animation:dpress .3s}
+@keyframes dring{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.8)}}
+@keyframes dpress{50%{transform:scale(.86) translate(-3px,-3px)}}
+@media (prefers-reduced-motion:reduce){.demo-finger{transition-duration:.01s}.demo-finger.tap .ring,.demo-finger.tap svg{animation:none}}
 .backlink{position:absolute;top:14px;left:16px;font-size:18px;font-weight:800;color:var(--ink);text-decoration:none;
   border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:8px 14px}
 .title{font-size:clamp(34px,7vmin,58px);margin:0;letter-spacing:.04em;font-weight:400}
@@ -223,6 +240,7 @@ svg{display:block}
 </section>
 
 <section class="screen" id="draw">
+  <button class="quit" id="quitDraw" type="button"></button>
   <div class="draw-top">
     <div class="draw-head" id="drawTx"></div>
     <div class="clock" id="clock" role="timer" aria-label="剩下的時間">
@@ -251,7 +269,7 @@ svg{display:block}
   <div class="bar">
     <div class="me"><img id="meImg" alt="我的角色"></div>
     <div class="prompt" id="prompt"></div>
-    <div class="bar-r"><button class="tourbtn" id="tourBtn" type="button"><b aria-hidden="true">?</b><span id="tourTx"></span></button><div class="badge" id="lvPlay"></div></div>
+    <div class="bar-r"><button class="tourbtn" id="tourBtn" type="button"><b aria-hidden="true">?</b><span id="tourTx"></span></button><div class="badge" id="lvPlay"></div><button class="quit" id="quitPlay" type="button"></button></div>
   </div>
   <div class="stage">
     <div class="bookbox"><div class="tabs" id="tabs"></div><div class="book" id="book"></div></div>
@@ -297,16 +315,19 @@ let TABLES = (Q.get('t') || '2,5').split(',').map(Number).filter(x => x >= 1 && 
 TABLES = [...new Set(TABLES)].sort((a,b) => a-b); if (!TABLES.length) TABLES = [2,5];
 let [MLO, MHI] = (Q.get('m') || '2-9').split('-').map(Number);
 if (!(MLO >= 1 && MLO <= 9)) MLO = 2; if (!(MHI >= 1 && MHI <= 9)) MHI = 9; if (MHI < MLO) [MLO, MHI] = [MHI, MLO];
+const DEMO = Q.get('demo') === '1';   /* 動畫說明：divmake-qr.html 嵌進來播放，手指自己操作，旁邊有字幕 */
 const VIEW = ['plate','row','mix'].includes(Q.get('v')) ? Q.get('v') : 'mix';
 const MULTS = Array.from({length: MHI - MLO + 1}, (_,i) => MLO + i);
 const COLORS = ['#7a4a24','#2b2b2b','#e0584a','#3a6fd8','#f2b33d'];
 
 /* ---------- 注音（同 mulpic.html、make10.html 的做法）---------- */
 const WORDS = {
-  '一個':'ㄧˊ ˙ㄍㄜ', '角色':'ㄐㄧㄠˇ ㄙㄜˋ', '數字':'ㄕㄨˋ ㄗˋ', '重畫':'ㄔㄨㄥˊ ㄏㄨㄚˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ',
+  '一個':'ㄧˊ ˙ㄍㄜ', '蓋子':'ㄍㄞˋ ˙ㄗ', '自動':'ㄗˋ ㄉㄨㄥˋ', '角色':'ㄐㄧㄠˇ ㄙㄜˋ', '數字':'ㄕㄨˋ ㄗˋ', '重畫':'ㄔㄨㄥˊ ㄏㄨㄚˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ',
   '跳著':'ㄊㄧㄠˋ ˙ㄓㄜ', '盤子':'ㄆㄢˊ ˙ㄗ', '空格':'ㄎㄨㄥˋ ㄍㄜˊ', '數數':'ㄕㄨˇ ㄕㄨˇ', '卡片':'ㄎㄚˇ ㄆㄧㄢˋ', '知道':'ㄓ ㄉㄠˋ',
 };
 const ZY = {
+  '先':'ㄒㄧㄢ','自':'ㄗˋ','己':'ㄐㄧˇ','直':'ㄓˊ','完':'ㄨㄢˊ','猜':'ㄘㄞ','動':'ㄉㄨㄥˋ','錯':'ㄘㄨㄛˋ','現':'ㄒㄧㄢˋ','提':'ㄊㄧˊ','示':'ㄕˋ',
+  '只':'ㄓˇ','三':'ㄙㄢ','秒':'ㄇㄧㄠˇ','打':'ㄉㄚˇ','翻':'ㄈㄢ','怎':'ㄗㄣˇ','麼':'˙ㄇㄜ','說':'ㄕㄨㄛ','明':'ㄇㄧㄥˊ',
   '時':'ㄕˊ','間':'ㄐㄧㄢ','到':'ㄉㄠˋ',
   '我':'ㄨㄛˇ','的':'˙ㄉㄜ','工':'ㄍㄨㄥ','廠':'ㄔㄤˇ','開':'ㄎㄞ','始':'ㄕˇ','第':'ㄉㄧˋ','級':'ㄐㄧˊ','畫':'ㄏㄨㄚˋ','一':'ㄧ',
   '個':'ㄍㄜˋ','你':'ㄋㄧˇ','好':'ㄏㄠˇ','了':'˙ㄌㄜ','選':'ㄒㄩㄢˇ','張':'ㄓㄤ','卡':'ㄎㄚˇ','再':'ㄗㄞˋ','有':'ㄧㄡˇ','幾':'ㄐㄧˇ',
@@ -318,6 +339,7 @@ const ZY = {
   '片':'ㄆㄧㄢˋ','色':'ㄙㄜˋ','角':'ㄐㄧㄠˇ','分':'ㄈㄣ','導':'ㄉㄠˇ','覽':'ㄌㄢˇ','步':'ㄅㄨˋ','上':'ㄕㄤˋ','不':'ㄅㄨˋ','知':'ㄓ','道':'ㄉㄠˋ',
   '去':'ㄑㄩˋ','流':'ㄌㄧㄡˊ','星':'ㄒㄧㄥ','雨':'ㄩˇ','就':'ㄐㄧㄡˋ','這':'ㄓㄜˋ','是':'ㄕˋ',
   '出':'ㄔㄨ','式':'ㄕˋ','寫':'ㄒㄧㄝˇ','在':'ㄗㄞˋ','面':'ㄇㄧㄢˋ','答':'ㄉㄚˊ','案':'ㄢˋ','確':'ㄑㄩㄝˋ','定':'ㄉㄧㄥˋ',
+  '離':'ㄌㄧˊ','按':'ㄢˋ',
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -596,7 +618,7 @@ function startRound(){
   stopTimers(); collected = new Set(); cur = null; phase = 'pick'; misses = 0; tab = TABLES[0];
   renderTabs(); renderBook(); clearAll(); $('#again').style.display = 'none';
   show('play'); say('選一張數字卡');
-  if (window.Tour) later(() => { if (phase === 'pick' && !collected.size) Tour.auto('divmake', TOUR(), TOUR_OPT); }, 400);
+  if (window.Tour && !DEMO) later(() => { if (phase === 'pick' && !collected.size) Tour.auto('divmake', TOUR(), TOUR_OPT); }, 400);
 }
 function startFill(s){ phase = 'fill'; pile.classList.add('go'); say(s); }
 book.addEventListener('click', e => {
@@ -687,6 +709,98 @@ $('#playAgain').addEventListener('click', () => { $('#doneBox').classList.remove
 $('#again').addEventListener('click', startRound);
 $('#redraw').addEventListener('click', () => { $('#doneBox').classList.remove('show'); stopTimers(); goDraw(); });
 $('#goStart').addEventListener('click', () => { pop(600); goDraw(); });
+/* 遊戲中的出口（手冊：學生要有出口）：連按兩下才離開，第一下變成「再按一次離開」，3 秒沒按就恢復；
+   離開回到開始畫面（角色和收集到的卡片不保留） */
+let quitArm = 0;
+const quitBtns = ['#quitDraw', '#quitPlay'];
+function disarmQuit(){ clearTimeout(quitArm); quitArm = 0; quitBtns.forEach(q => { put(q, '← 離開'); $(q).classList.remove('armed'); }); }
+quitBtns.forEach(q => $(q).addEventListener('click', () => {
+  if (!quitArm){ quitBtns.forEach(x => { put(x, '再按一次離開'); $(x).classList.add('armed'); }); quitArm = setTimeout(disarmQuit, 3000); return; }
+  disarmQuit(); stopTimers(); stopDrawTimer(); $('#doneBox').classList.remove('show'); phase = 'pick'; show('start');
+}));
+disarmQuit();
+
+/* ---------- 動畫說明（?demo=1）：用遊戲本身的畫面，手指一步一步示範，字幕有注音；一直重播 ----------
+   老師在 divmake-qr.html 選等級就會換成那一級的示範；畫面蓋一層透明的板子，觀看的人點了不會亂掉 */
+if (DEMO){
+  const blk = document.createElement('div'); blk.className = 'demo-block';
+  const cap = document.createElement('div'); cap.className = 'demo-cap hide';
+  const tag = document.createElement('div'); tag.className = 'demo-tag'; tag.textContent = '動畫說明・第 ' + LV + ' 級';
+  const fg = document.createElement('div'); fg.className = 'demo-finger';
+  fg.innerHTML = '<span class="ring"></span><svg viewBox="0 0 64 76" aria-hidden="true"><path d="M8 4 C8 0 16 0 16 4 L16 34 L18 22 C18 18 25 18 25 22 L26 34 L28 24 C28 20 35 20 35 24 L36 36 L38 28 C38 24 45 24 45 28 L46 50 C46 64 38 72 26 72 C14 72 8 64 6 54 L1 40 C-1 35 5 32 8 36 Z" fill="#fff" stroke="#3b2f2a" stroke-width="3.5" stroke-linejoin="round"/></svg>';
+  document.body.append(blk, cap, tag, fg);
+  let run = 0;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const alive = id => { if (id !== run) throw 'stop'; };
+  function moveTo(x, y, fast){ fg.classList.toggle('fast', !!fast); fg.style.transform = `translate(${x - 12}px,${y - 3}px)`; }
+  function centerOf(el){ const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; }
+  async function tap(el, id){
+    const [x, y] = centerOf(el); moveTo(x, y); await wait(800); alive(id);
+    fg.classList.remove('tap'); void fg.offsetWidth; fg.classList.add('tap'); el.click(); await wait(450); alive(id);
+  }
+  async function say2(str, ms, id){ cap.innerHTML = T(str); cap.classList.remove('hide'); await wait(ms || 2200); alive(id); }
+  /* 畫一個圓臉角色：照真的畫法一筆一筆畫在畫布上 */
+  async function drawChar(id){
+    const r = cv.getBoundingClientRect(), W = r.width, cx = W/2, cy = W/2, R = W*.3;
+    const paths = [
+      Array.from({length:41}, (_,i) => [cx + R*Math.cos(i/40*Math.PI*2 - Math.PI/2), cy + R*Math.sin(i/40*Math.PI*2 - Math.PI/2)]),
+      [[cx - R*.38, cy - R*.2], [cx - R*.36, cy - R*.12]],
+      [[cx + R*.36, cy - R*.2], [cx + R*.38, cy - R*.12]],
+      Array.from({length:13}, (_,i) => [cx + R*.5*Math.cos(Math.PI*(.15 + .7*i/12)), cy + R*.18 + R*.32*Math.sin(Math.PI*(.15 + .7*i/12))]),
+    ];
+    for (const P of paths){
+      moveTo(r.left + P[0][0], r.top + P[0][1]); await wait(650); alive(id);
+      ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); grow(P[0][0], P[0][1]);
+      for (const [x, y] of P){ ctx.lineTo(x, y); ctx.stroke(); grow(x, y); moveTo(r.left + x, r.top + y, true); await wait(40); alive(id); }
+      strokes++; $('#doneDraw').disabled = false;
+    }
+  }
+  const card = b => book.querySelector(`.card[data-b="${b}"]`);
+  async function play(id){
+    const b = Math.min(MHI, Math.max(MLO, 4)), a = tab, u = () => U(), wrongK = b < 9 ? b + 1 : b - 1;
+    $('#doneBox').classList.remove('show'); stopTimers(); stopDrawTimer(); show('start');
+    moveTo(innerWidth * .7, innerHeight + 40, true); await wait(400); alive(id);
+    await say2('看看除法工廠怎麼玩', 2000, id);
+    await tap($('#goStart'), id); stopDrawTimer();
+    await say2('先畫一個自己的角色', 600, id);
+    await drawChar(id);
+    await say2('畫好了，點這裡', 900, id);
+    await tap($('#doneDraw'), id); await wait(500); alive(id);
+    await say2('選一張數字卡', 900, id);
+    await tap(card(b), id); await wait(700); alive(id);
+    if (LV === 1){
+      await say2('點上面的角色，每次有一盤放好', 1200, id);
+      while (cur && cur.pile && phase === 'fill'){ await tap(pile, id); await wait(250); alive(id); }
+      await wait(900); alive(id);
+      await say2('放完了，有幾盤？點數字', 1200, id);
+      await tap(pad.querySelector(`[data-k="${b}"]`), id);
+    } else if (LV === 2){
+      await say2('先猜有幾盤，點數字', 1600, id);
+      await tap(pad.querySelector(`[data-k="${b}"]`), id);
+      await say2('猜對了，會自動分好', 2600, id);
+    } else {
+      if (LV === 3) await say2('看圖，空格要填幾？', 2000, id);
+      if (LV === 4){ await say2('圖只出現三秒，要記住', 3200, id); }
+      if (LV === 5) await say2('只有算式，想一想', 2000, id);
+      await tap(pad.querySelector(`[data-k="${wrongK}"]`), id);
+      await wait(800); alive(id);
+      await say2(LV === 3 ? '答錯了，會出現提示' : '答錯了，會打開蓋子', 2600, id);
+      await tap(pad.querySelector(`[data-k="${b}"]`), id);
+    }
+    await wait(300); alive(id);
+    await say2('答對了，卡片翻面收好', 3000, id);
+    await say2(LV < 5 ? '全部收集好，就可以挑戰下一級' : '全部收集好，就完成了', 800, id);
+    stopTimers(); clearAll(); phase = 'done'; misses = 1; openDone(); $('#goMeteor').hidden = true; moveTo(innerWidth * .75, innerHeight + 40);
+    await wait(4200); alive(id);
+    cap.classList.add('hide');
+  }
+  async function loop(){
+    const id = ++run;
+    try{ for (;;){ await play(id); await wait(800); alive(id); } }catch(e){ if (e !== 'stop') throw e; }
+  }
+  window.addEventListener('resize', () => { if (run) loop(); });
+  window.addEventListener('load', () => setTimeout(loop, 300));
+}
 window.__ok = true;
 window.addEventListener('resize', () => { if (cur && groups.children.length){ layout(); } });
 })();
