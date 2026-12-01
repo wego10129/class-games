@@ -231,7 +231,7 @@ svg{display:block}
 </div>
 
 <script>
-{
+(function(){
 /* ---------- 等級：網址後面加 ?level=1～5（老師用 make10-qr.html 產生 QR Code） ---------- */
 const LV = Math.min(5, Math.max(1, parseInt(new URLSearchParams(location.search).get('level'), 10) || 1));
 const COLORS = ['#7a4a24','#2b2b2b','#e0584a','#3a6fd8','#f2b33d'];
@@ -495,7 +495,7 @@ $('#again').addEventListener('click', startRound);
 $('#redraw').addEventListener('click', () => { $('#doneBox').classList.remove('show'); stopTimers(); goDraw(); });
 $('#goStart').addEventListener('click', () => { pop(600); goDraw(); });
 window.__ok = true;
-}
+})();
 </script>
 </body>
 </html>
