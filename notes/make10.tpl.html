@@ -64,6 +64,17 @@ svg{display:block}
 
 /* 畫角色 */
 .draw-head{font-size:clamp(28px,5vmin,40px)}
+/* 畫畫計時器：小鬧鐘，剩下的時間是淺綠色的餅，最後 10 秒會搖 */
+.draw-top{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.clock{display:flex;align-items:center;gap:4px}
+.clock svg{width:clamp(56px,9vmin,72px);height:auto;overflow:visible}
+.clock .pie{transition:stroke-dashoffset 1s linear}
+.clock b{font-size:clamp(26px,4.6vmin,36px);min-width:1.6em;text-align:left}
+.clock.hurry svg{animation:clkShake .5s ease-in-out infinite}
+.clock.hurry .pie{stroke:#ffd1ad}
+.clock.hurry b{color:#d4572a}
+.clock.ring svg{animation:clkShake .12s linear infinite}
+@keyframes clkShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
 #pad{width:min(56vmin,400px);height:min(56vmin,400px);background:#fff;border:4px solid var(--ink);
   border-radius:var(--wob);touch-action:none}
 .tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
@@ -184,7 +195,22 @@ svg{display:block}
 
 <!-- 畫角色 -->
 <section class="screen" id="draw">
-  <div class="draw-head" id="drawTx"></div>
+  <div class="draw-top">
+    <div class="draw-head" id="drawTx"></div>
+    <div class="clock" id="clock" role="timer" aria-label="剩下的時間">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M8 20 A10 10 0 0 1 22 8 Z M56 20 A10 10 0 0 0 42 8 Z" fill="#f7c948" stroke="#3b2f2a" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M18 56 l-5 6 M46 56 l5 6" stroke="#3b2f2a" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="32" cy="36" r="24" fill="#fff" stroke="#3b2f2a" stroke-width="3.5"/>
+        <circle class="pie" cx="32" cy="36" r="10" fill="none" stroke="#bfe6e2" stroke-width="20"
+          stroke-dasharray="62.83" stroke-dashoffset="0" transform="rotate(-90 32 36)"/>
+        <circle cx="24.5" cy="33" r="2.8" fill="#3b2f2a"/><circle cx="39.5" cy="33" r="2.8" fill="#3b2f2a"/>
+        <circle cx="20" cy="40" r="3" fill="#f6a5a0" opacity=".8"/><circle cx="44" cy="40" r="3" fill="#f6a5a0" opacity=".8"/>
+        <path id="clkMouth" d="M27 41 Q32 46 37 41" fill="none" stroke="#3b2f2a" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+      <b id="clockN"></b>
+    </div>
+  </div>
   <canvas id="pad"></canvas>
   <div class="tools" id="tools"></div>
   <div class="row">
@@ -231,7 +257,7 @@ svg{display:block}
 </div>
 
 <script>
-{
+(function(){
 /* ---------- 等級：網址後面加 ?level=1～5（老師用 make10-qr.html 產生 QR Code） ---------- */
 const LV = Math.min(5, Math.max(1, parseInt(new URLSearchParams(location.search).get('level'), 10) || 1));
 const COLORS = ['#7a4a24','#2b2b2b','#e0584a','#3a6fd8','#f2b33d'];
@@ -246,6 +272,7 @@ const WORDS = {
   '空格':'ㄎㄨㄥˋ ㄍㄜˊ', '重畫':'ㄔㄨㄥˊ ㄏㄨㄚˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ', '知道':'ㄓ ㄉㄠˋ',
 };
 const ZY = {
+  '時':'ㄕˊ','間':'ㄐㄧㄢ','到':'ㄉㄠˋ',
   '我':'ㄨㄛˇ','的':'˙ㄉㄜ','湊':'ㄘㄡˋ','十':'ㄕˊ','工':'ㄍㄨㄥ','廠':'ㄔㄤˇ','開':'ㄎㄞ','始':'ㄕˇ','第':'ㄉㄧˋ','級':'ㄐㄧˊ',
   '畫':'ㄏㄨㄚˋ','一':'ㄧ','個':'ㄍㄜˋ','你':'ㄋㄧˇ','好':'ㄏㄠˇ','了':'˙ㄌㄜ','選':'ㄒㄩㄢˇ','張':'ㄓㄤ','卡':'ㄎㄚˇ','再':'ㄗㄞˋ',
   '這':'ㄓㄜˋ','裡':'ㄌㄧˇ','有':'ㄧㄡˇ','把':'ㄅㄚˇ','補':'ㄅㄨˇ','滿':'ㄇㄢˇ','幾':'ㄐㄧˇ','對':'ㄉㄨㄟˋ','才':'ㄘㄞˊ','會':'ㄏㄨㄟˋ',
@@ -348,14 +375,53 @@ function exportChar(){
   out.getContext('2d').drawImage(cv, x0*dpr, y0*dpr, w*dpr, h*dpr, (S-dw)/2, (S-dh)/2, dw, dh);
   return out.toDataURL('image/png');
 }
-function goDraw(){ show('draw'); setupPad(); }
-$('#clearPad').addEventListener('click', clearPad);
-$('#doneDraw').addEventListener('click', () => {
-  if (!strokes) return;
-  charURL = exportChar();
+/* 畫畫計時：預設 60 秒（網址可加 dt＝秒數，20～300），時間到直接進入練習；
+   一筆都沒畫的話，用目前選的顏色做一個圓臉角色 */
+const DRAW_SEC = Math.min(300, Math.max(20, parseInt(new URLSearchParams(location.search).get('dt'), 10) || 60));
+const clock = $('#clock'), PIE = 62.83;
+let drawTimer = null, drawLeft = 0, timeUpT = null;
+function tickClock(){
+  clock.querySelector('.pie').style.strokeDashoffset = PIE * (1 - drawLeft / DRAW_SEC);
+  $('#clockN').textContent = drawLeft;
+  clock.classList.toggle('hurry', drawLeft > 0 && drawLeft <= 10);
+}
+function stopDrawTimer(){ clearInterval(drawTimer); clearTimeout(timeUpT); drawTimer = timeUpT = null; }
+function startDrawTimer(){
+  stopDrawTimer(); drawLeft = DRAW_SEC; tickClock();
+  drawTimer = setInterval(() => { drawLeft--; tickClock(); if (drawLeft <= 0) timeUp(); }, 1000);
+}
+function timeUp(){
+  stopDrawTimer();
+  if (!$('#draw').classList.contains('show')) return;
+  endStroke(); cv.style.pointerEvents = 'none';
+  clock.classList.remove('hurry'); clock.classList.add('ring');
+  $('#clkMouth').setAttribute('d', 'M29 42 a3 3.6 0 1 0 6 0 a3 3.6 0 1 0 -6 0');
+  put('#drawTx', '時間到！');
+  timeUpT = setTimeout(finishDraw, 1300);
+}
+function defaultChar(){
+  const S = 256, out = document.createElement('canvas'); out.width = out.height = S;
+  const g = out.getContext('2d'), dot = (x,y,r,c) => { g.fillStyle = c; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); };
+  dot(128,128,100,color);
+  dot(94,112,22,'#fff'); dot(162,112,22,'#fff'); dot(98,116,11,'#2b2b2b'); dot(158,116,11,'#2b2b2b');
+  g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineCap = 'round';
+  g.beginPath(); g.arc(128,150,34,.2*Math.PI,.8*Math.PI); g.stroke();
+  return out.toDataURL('image/png');
+}
+function finishDraw(){
+  stopDrawTimer();
+  charURL = strokes ? exportChar() : defaultChar();
   $('#meImg').src = charURL; $('#bigMe').src = charURL;
   startRound();
-});
+}
+function goDraw(){
+  show('draw'); setupPad(); cv.style.pointerEvents = '';
+  clock.classList.remove('ring'); $('#clkMouth').setAttribute('d', 'M27 41 Q32 46 37 41');
+  put('#drawTx', '畫一個你的角色');
+  startDrawTimer();
+}
+$('#clearPad').addEventListener('click', clearPad);
+$('#doneDraw').addEventListener('click', () => { if (strokes) finishDraw(); });
 
 /* ---------- 收集冊、十格框、算式 ---------- */
 const frame = $('#frame'), book = $('#book'), nums = $('#nums'), eq = $('#eq'), lid = $('#lid'), count = $('#count');
@@ -495,7 +561,7 @@ $('#again').addEventListener('click', startRound);
 $('#redraw').addEventListener('click', () => { $('#doneBox').classList.remove('show'); stopTimers(); goDraw(); });
 $('#goStart').addEventListener('click', () => { pop(600); goDraw(); });
 window.__ok = true;
-}
+})();
 </script>
 </body>
 </html>
