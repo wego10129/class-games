@@ -439,7 +439,7 @@ main>section{flex:1;min-height:0}
 <body>
 <div id="stage">
   <header class="bar">
-    <div class="brand"><span class="tag" id="tag">×</span><h1 id="title">乘法心算大會戰</h1><span class="ver">教師大屏 v2.4</span></div>
+    <div class="brand"><span class="tag" id="tag">×</span><h1 id="title">乘法心算大會戰</h1><span class="ver">教師大屏 v2.5</span></div>
     <div class="spacer"></div>
     <div class="ctot" id="coopTot" hidden></div>
     <div class="timer" id="timer" hidden>3:00</div>
@@ -1504,12 +1504,14 @@ function whack(z, m){
 }
 
 /* ---------- 流星雨（用每一隊自己的時間，換人時流星會停住） ---------- */
+/* 速度（2026-12-01 老師：太快了，一次最多 2 顆）：掉到地上要 14 秒慢慢變成 10 秒；4 秒來一顆，後來 3 秒；同時最多 2 顆 */
+const MET_MAX = 2;
+const metDur = p => 14 - 4 * p;
+const metGap = p => 4 - 1 * p;
 function meteorTick(z){
   const MH = G.mh;
   const p = Math.min(1, G.t / G.time);
-  const dur = 10 - 4 * p;          // 掉到地上要幾秒：10 秒慢慢變成 6 秒
-  const gap = 2.8 - 1.2 * p;       // 多久來一顆
-  const max = z.skyW > 700 ? 4 : 3;
+  const dur = metDur(p), gap = metGap(p), max = MET_MAX;
   if ((z.t >= z.nextSpawn || !z.mets.length) && z.mets.length < max){
     if (spawn(z, dur)) z.nextSpawn = z.t + gap;
   }
@@ -1527,7 +1529,7 @@ function spawn(z, dur){
 }
 /* 同步搶答：同一顆流星同時掉在每一隊的天空，誰先打碎誰得分，其他隊的那一顆也消失 */
 function syncMeteorTick(){
-  const z0 = G.zones[0], p = Math.min(1, G.t / G.time), dur = 10 - 4 * p, gap = 2.8 - 1.2 * p, max = z0.skyW > 700 ? 4 : 3;
+  const z0 = G.zones[0], p = Math.min(1, G.t / G.time), dur = metDur(p), gap = metGap(p), max = MET_MAX;
   if ((G.t >= G.nextSpawn || !z0.mets.length) && z0.mets.length < max){
     const r = pickMet(z0);
     if (r){ const g = {}; G.zones.forEach(z => addMet(z, r.q, r.slot, G.t, dur, g)); G.nextSpawn = G.t + gap; }

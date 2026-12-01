@@ -263,6 +263,7 @@ svg{display:block}
   </div>
 </div>
 
+<script src="factory-demo.js"></script>
 <script>
 (function(){
 /* ---------- 等級：網址後面加 ?level=1～5（老師用 make10-qr.html 產生 QR Code） ---------- */
@@ -277,6 +278,7 @@ const CARD_INK = ['#e0584a','#f08a3c','#c9971b','#2f9e97','#3a6fd8','#7b5bc7','#
 const WORDS = {
   '一個':'ㄧˊ ˙ㄍㄜ', '角色':'ㄐㄧㄠˇ ㄙㄜˋ', '數字':'ㄕㄨˋ ㄗˋ', '格子':'ㄍㄜˊ ˙ㄗ', '還要':'ㄏㄞˊ ㄧㄠˋ',
   '空格':'ㄎㄨㄥˋ ㄍㄜˊ', '重畫':'ㄔㄨㄥˊ ㄏㄨㄚˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ', '知道':'ㄓ ㄉㄠˋ',
+  '蓋子':'ㄍㄞˋ ˙ㄗ', '自動':'ㄗˋ ㄉㄨㄥˋ', '盤子':'ㄆㄢˊ ˙ㄗ',
 };
 const ZY = {
   '時':'ㄕˊ','間':'ㄐㄧㄢ','到':'ㄉㄠˋ',
@@ -288,6 +290,7 @@ const ZY = {
   '偷':'ㄊㄡ','玩':'ㄨㄢˊ','可':'ㄎㄜˇ','以':'ㄧˇ','拿':'ㄋㄚˊ','給':'ㄍㄟˇ','老':'ㄌㄠˇ','師':'ㄕ','就':'ㄐㄧㄡˋ','全':'ㄑㄩㄢˊ',
   '部':'ㄅㄨˋ','都':'ㄉㄡ','收':'ㄕㄡ','集':'ㄐㄧˊ','算':'ㄙㄨㄢˋ','加':'ㄐㄧㄚ','等':'ㄉㄥˇ','於':'ㄩˊ','要':'ㄧㄠˋ','格':'ㄍㄜˊ',
   '離':'ㄌㄧˊ','按':'ㄢˋ','次':'ㄘˋ',
+  '三':'ㄙㄢ','先':'ㄒㄧㄢ','出':'ㄔㄨ','只':'ㄓˇ','完':'ㄨㄢˊ','己':'ㄐㄧˇ','式':'ㄕˋ','怎':'ㄗㄣˇ','想':'ㄒㄧㄤˇ','成':'ㄔㄥˊ','打':'ㄉㄚˇ','片':'ㄆㄧㄢˋ','猜':'ㄘㄞ','現':'ㄒㄧㄢˋ','秒':'ㄇㄧㄠˇ','答':'ㄉㄚˊ','翻':'ㄈㄢ','錯':'ㄘㄨㄛˋ','閃':'ㄕㄢˇ','面':'ㄇㄧㄢˋ','麼':'˙ㄇㄜ','點':'ㄉㄧㄢˇ',
 };
 /* 字型裡每個字的讀音順序（第 1 個是預設讀音；第 k+1 個要在字後面加 U+E01E0+k）；由建置程式從 bpmfvs 讀音表產生 */
 const BPMF = __BPMF__;
@@ -386,6 +389,7 @@ function exportChar(){
 }
 /* 畫畫計時：預設 60 秒（網址可加 dt＝秒數，20～300），時間到直接進入練習；
    一筆都沒畫的話，用目前選的顏色做一個圓臉角色 */
+const DEMO = new URLSearchParams(location.search).get('demo') === '1';   /* 動畫說明：make10-qr.html 嵌進來播放 */
 const DRAW_SEC = Math.min(300, Math.max(20, parseInt(new URLSearchParams(location.search).get('dt'), 10) || 60));
 const clock = $('#clock'), PIE = 62.83;
 let drawTimer = null, drawLeft = 0, timeUpT = null;
@@ -580,6 +584,32 @@ quitBtns.forEach(q => $(q).addEventListener('click', () => {
   disarmQuit(); stopTimers(); stopDrawTimer(); $('#doneBox').classList.remove('show'); phase = 'pick'; show('start');
 }));
 disarmQuit();
+/* ---------- 動畫說明（?demo=1，共用 factory-demo.js）---------- */
+if (DEMO && window.FactoryDemo) FactoryDemo({name:'湊十工廠', LV, T, stopDrawTimer,
+    draw: {cv, ctx, color: () => color, grow, stroke: () => { strokes++; $('#doneDraw').disabled = false; }},
+    reset: () => { $('#doneBox').classList.remove('show'); stopTimers(); stopDrawTimer(); show('start'); },
+    finish: () => { stopTimers(); clearFrame(); phase = 'done'; misses = 1; openDone(); if ($('#goMeteor')) $('#goMeteor').hidden = true; },
+  play: async h => {
+    const n = 7, m = 10 - n, key = k => nums.querySelector(`[data-k="${k}"]`);
+    await h.tap(book.querySelector(`.card[data-n="${n}"]`));
+    await h.wait(LV === 5 ? 700 : 2600);
+    if (LV === 1){
+      await h.say('點空格，把格子補滿', 1200);
+      for (const c of cells.filter(c => !c.firstChild)) await h.tap(c);
+      await h.say('補了幾個？點數字', 1200);
+      await h.tap(key(m));
+    } else if (LV === 2){
+      await h.say('先猜還要幾個，點數字', 1600);
+      await h.tap(key(m));
+      await h.say('猜對了，會自動補滿', 2400);
+    } else {
+      await h.say(LV === 3 ? '看圖，空格要填幾？' : LV === 4 ? '圖只出現三秒，要記住' : '只有算式，想一想', LV === 4 ? 3400 : 2000);
+      await h.tap(key(m + 1)); await h.wait(500);
+      await h.say(LV === 3 ? '答錯了，空的格子會閃' : '答錯了，會打開蓋子', 2600);
+      await h.tap(key(m)); await h.wait(1200);
+    }
+  },
+});
 window.__ok = true;
 })();
 </script>

@@ -25,9 +25,20 @@
 .opts label:has(input:checked){background:var(--hl)}
 .hint{font-size:15px;color:var(--soft);font-weight:700}
 .pbtn{font:inherit;font-size:18px;font-weight:900;background:var(--hl);border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);padding:8px 18px;cursor:pointer;justify-self:start}
+.demo{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:16px 18px;display:grid;gap:12px}
+.demo h2{margin:0;font-size:22px}
+.dlv{display:flex;flex-wrap:wrap;gap:8px}
+.dlv button{font:inherit;font-size:17px;font-weight:900;border:2px solid var(--ink);border-radius:12px;padding:6px 12px;background:var(--paper);cursor:pointer;min-height:44px}
+.dlv button[aria-pressed="true"]{background:var(--hl)}
+.dlv small{font-weight:700;color:var(--soft)}
+.dframe{position:relative;width:100%;aspect-ratio:4/3;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fdf6e8}
+.dframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.dnote{font-size:16px;font-weight:700;line-height:1.6;margin:0}
+.drow{display:flex;flex-wrap:wrap;gap:10px}
+.drow .pbtn,.drow a.pbtn{text-decoration:none;color:var(--ink);background:#fff}
 @media print{
   body{background:#fff;padding:0}
-  .back,.set,.lead,.qr a{display:none}
+  .back,.set,.lead,.demo,.qr a{display:none}
   .qrs{grid-template-columns:repeat(3,1fr)}
   .qr{box-shadow:none}
 }
@@ -37,6 +48,13 @@
 <div class="wrap">
   <div class="top"><h1><span class="tag">QR</span>湊十工廠</h1><a class="back" href="cat-addsub.html#make10">← 回到上一頁</a></div>
   <p class="lead">按等級下面的「直接開啟」就能在這台裝置上玩；在教室用平板掃 QR Code，就直接進入那一級，孩子不能自己換。收集完 9 張卡、最多錯 1 次，完成畫面會出現「可以挑戰下一級」，再換下一級的 QR Code。</p>
+  <div class="demo">
+    <h2>怎麼玩？看動畫說明</h2>
+    <div class="dlv" id="dlv"></div>
+    <p class="dnote" id="dnote"></p>
+    <div class="dframe"><iframe id="dfr" title="湊十工廠動畫說明"></iframe></div>
+    <div class="drow"><button class="pbtn" type="button" id="dFull">全螢幕播放（給全班看）</button><a class="pbtn" id="dNew" target="_blank" rel="noopener">開新視窗</a></div>
+  </div>
   <div class="set">
     <div class="f"><b>畫角色的時間</b><div class="opts" id="dt"></div><span class="hint">小鬧鐘倒數，時間到直接開始練習</span></div>
     <button class="pbtn" id="printBtn">列印 QR Code</button>
@@ -72,6 +90,28 @@ function render(){
 }
 document.querySelector('.set').addEventListener('change', render);
 render();
+/* 動畫說明：用除法工廠本身的畫面（make10.html?demo=1），手指一步一步示範，字幕有注音，學生也看得懂 */
+const DNOTE = [
+  '十格框先放好 7 個角色，孩子點空格補滿，再點數字回答補了幾個。',
+  '先猜還要幾個才會滿 10；猜對了自動補滿，猜錯了要自己補補看。',
+  '看十格框填 7 + □ = 10；答錯時空的格子會閃，幫忙數。',
+  '十格框只出現 3 秒就蓋起來，要記住有幾個；答錯會打開蓋子再看一次。',
+  '只看算式填空格（一半題目是 □ + 3 = 10）；答錯才打開蓋子。',
+];
+let dLv = 1;
+const demoURL = () => { const u = new URL('make10.html', location.href); u.search = `?demo=1&level=${dLv}`; u.hash = ''; return u.href; };
+function drawDemo(){
+  $('#dlv').innerHTML = LEVELS.map(([nm], i) => `<button type="button" data-l="${i+1}" aria-pressed="${i+1===dLv}">第 ${i+1} 級 <small>${esc(nm)}</small></button>`).join('');
+  $('#dnote').textContent = DNOTE[dLv - 1];
+  $('#dfr').src = demoURL(); $('#dNew').href = demoURL();
+}
+$('#dlv').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; dLv = +b.dataset.l; drawDemo(); });
+$('#dFull').addEventListener('click', () => {
+  const f = $('#dfr'), go = f.requestFullscreen || f.webkitRequestFullscreen;
+  if (go) { try{ const r = go.call(f); if (r && r.catch) r.catch(() => window.open(demoURL(), '_blank')); }catch(e){ window.open(demoURL(), '_blank'); } }
+  else window.open(demoURL(), '_blank');
+});
+drawDemo();
 document.getElementById('printBtn').addEventListener('click', () => window.print());
 })();
 </script>

@@ -29,9 +29,20 @@ select{font:inherit;font-size:18px;font-weight:900;padding:6px 10px;border:2px s
 .qr a.open{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:6px 18px;font-size:19px;font-weight:900;color:var(--ink);text-decoration:none;background:var(--hl);border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
 .qr a.open:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .pbtn{font:inherit;font-size:18px;font-weight:900;background:var(--hl);border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);padding:8px 18px;cursor:pointer;justify-self:start}
+.demo{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:16px 18px;display:grid;gap:12px}
+.demo h2{margin:0;font-size:22px}
+.dlv{display:flex;flex-wrap:wrap;gap:8px}
+.dlv button{font:inherit;font-size:17px;font-weight:900;border:2px solid var(--ink);border-radius:12px;padding:6px 12px;background:var(--paper);cursor:pointer;min-height:44px}
+.dlv button[aria-pressed="true"]{background:var(--hl)}
+.dlv small{font-weight:700;color:var(--soft)}
+.dframe{position:relative;width:100%;aspect-ratio:4/3;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fdf6e8}
+.dframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.dnote{font-size:16px;font-weight:700;line-height:1.6;margin:0}
+.drow{display:flex;flex-wrap:wrap;gap:10px}
+.drow .pbtn,.drow a.pbtn{text-decoration:none;color:var(--ink);background:#fff}
 @media print{
   body{background:#fff;padding:0}
-  .back,.set,.lead,.qr a{display:none}
+  .back,.set,.lead,.demo,.qr a{display:none}
   .qrs{grid-template-columns:repeat(3,1fr)}
   .qr{box-shadow:none}
 }
@@ -41,6 +52,13 @@ select{font:inherit;font-size:18px;font-weight:900;padding:6px 10px;border:2px s
 <div class="wrap">
   <div class="top"><h1><span class="tag">QR</span>乘法工廠</h1><a class="back" href="cat-mul.html#mulmake">← 回到上一頁</a></div>
   <p class="lead">選好範圍以後，按等級下面的「直接開啟」就能在這台裝置上玩；在教室用平板掃 QR Code，就直接進入那個範圍和等級，孩子不能自己改。設定會記在這台裝置。</p>
+  <div class="demo">
+    <h2>怎麼玩？看動畫說明</h2>
+    <div class="dlv" id="dlv"></div>
+    <p class="dnote" id="dnote"></p>
+    <div class="dframe"><iframe id="dfr" title="乘法工廠動畫說明"></iframe></div>
+    <div class="drow"><button class="pbtn" type="button" id="dFull">全螢幕播放（給全班看）</button><a class="pbtn" id="dNew" target="_blank" rel="noopener">開新視窗</a></div>
+  </div>
   <div class="set">
     <div class="f"><b>練哪些乘法（被乘數）</b><div class="opts" id="tbl"></div><span class="hint">勾幾個，收集冊就有幾個分頁</span></div>
     <div class="f"><b>乘數範圍（有幾盤／幾排）</b>
@@ -94,6 +112,28 @@ function render(){
   }).join('');
 }
 document.querySelector('.set').addEventListener('change', render);
+/* 動畫說明：用除法工廠本身的畫面（mulmake.html?demo=1），手指一步一步示範，字幕有注音，學生也看得懂 */
+const DNOTE = [
+  '孩子點一下盤子就擺滿 2 個；全部擺好，再算一共幾個（點數字、再點確定）。',
+  '盤子已經擺好，一盤一盤跳著算：2、4、6。',
+  '看圖列式：先填每盤幾個、再填有幾盤（2 × 3），前後放反會提醒；再算一共幾個。',
+  '圖和算式只出現 3 秒就蓋起來，心算答案；答錯會打開蓋子再看一次。',
+  '只有算式，心算答案；答錯才打開蓋子。',
+];
+let dLv = 1;
+const demoURL = () => { const u = new URL('mulmake.html', location.href); u.search = `?demo=1&level=${dLv}&t=2&m=2-5&v=plate`; u.hash = ''; return u.href; };
+function drawDemo(){
+  $('#dlv').innerHTML = LEVELS.map(([nm], i) => `<button type="button" data-l="${i+1}" aria-pressed="${i+1===dLv}">第 ${i+1} 級 <small>${esc(nm)}</small></button>`).join('');
+  $('#dnote').textContent = DNOTE[dLv - 1];
+  $('#dfr').src = demoURL(); $('#dNew').href = demoURL();
+}
+$('#dlv').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; dLv = +b.dataset.l; drawDemo(); });
+$('#dFull').addEventListener('click', () => {
+  const f = $('#dfr'), go = f.requestFullscreen || f.webkitRequestFullscreen;
+  if (go) { try{ const r = go.call(f); if (r && r.catch) r.catch(() => window.open(demoURL(), '_blank')); }catch(e){ window.open(demoURL(), '_blank'); } }
+  else window.open(demoURL(), '_blank');
+});
+drawDemo();
 $('#printBtn').addEventListener('click', () => window.print());
 render();
 })();

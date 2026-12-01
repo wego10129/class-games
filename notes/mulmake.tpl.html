@@ -268,6 +268,7 @@ svg{display:block}
   </div>
 </div>
 
+<script src="factory-demo.js"></script>
 <script>
 (function(){
 /* ---------- 設定：網址參數（老師用 mulmake-qr.html 產生 QR Code）----------
@@ -281,6 +282,7 @@ let TABLES = (Q.get('t') || '2,5').split(',').map(Number).filter(x => x >= 1 && 
 TABLES = [...new Set(TABLES)].sort((a,b) => a-b); if (!TABLES.length) TABLES = [2,5];
 let [MLO, MHI] = (Q.get('m') || '2-5').split('-').map(Number);
 if (!(MLO >= 1 && MLO <= 9)) MLO = 2; if (!(MHI >= 1 && MHI <= 9)) MHI = 5; if (MHI < MLO) [MLO, MHI] = [MHI, MLO];
+const DEMO = Q.get('demo') === '1';   /* 動畫說明：mulmake-qr.html 嵌進來播放 */
 const VIEW = ['plate','row','mix'].includes(Q.get('v')) ? Q.get('v') : 'mix';
 const MULTS = Array.from({length: MHI - MLO + 1}, (_,i) => MLO + i);
 const COLORS = ['#7a4a24','#2b2b2b','#e0584a','#3a6fd8','#f2b33d'];
@@ -289,6 +291,7 @@ const COLORS = ['#7a4a24','#2b2b2b','#e0584a','#3a6fd8','#f2b33d'];
 const WORDS = {
   '一個':'ㄧˊ ˙ㄍㄜ', '角色':'ㄐㄧㄠˇ ㄙㄜˋ', '數字':'ㄕㄨˋ ㄗˋ', '重畫':'ㄔㄨㄥˊ ㄏㄨㄚˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ',
   '跳著':'ㄊㄧㄠˋ ˙ㄓㄜ', '盤子':'ㄆㄢˊ ˙ㄗ',
+  '蓋子':'ㄍㄞˋ ˙ㄗ', '自動':'ㄗˋ ㄉㄨㄥˋ', '格子':'ㄍㄜˊ ˙ㄗ',
 };
 const ZY = {
   '時':'ㄕˊ','間':'ㄐㄧㄢ','到':'ㄉㄠˋ',
@@ -300,6 +303,7 @@ const ZY = {
   '放':'ㄈㄤˋ','點':'ㄉㄧㄢˇ','滿':'ㄇㄢˇ','共':'ㄍㄨㄥˋ','多':'ㄉㄨㄛ','前':'ㄑㄧㄢˊ','後':'ㄏㄡˋ','反':'ㄈㄢˇ','列':'ㄌㄧㄝˋ',
   '出':'ㄔㄨ','式':'ㄕˋ','寫':'ㄒㄧㄝˇ','在':'ㄗㄞˋ','面':'ㄇㄧㄢˋ','答':'ㄉㄚˊ','案':'ㄢˋ','確':'ㄑㄩㄝˋ','定':'ㄉㄧㄥˋ',
   '離':'ㄌㄧˊ','按':'ㄢˋ',
+  '三':'ㄙㄢ','先':'ㄒㄧㄢ','只':'ㄓˇ','完':'ㄨㄢˊ','就':'ㄐㄧㄡˋ','己':'ㄐㄧˇ','怎':'ㄗㄣˇ','想':'ㄒㄧㄤˇ','成':'ㄔㄥˊ','打':'ㄉㄚˇ','把':'ㄅㄚˇ','擺':'ㄅㄞˇ','會':'ㄏㄨㄟˋ','片':'ㄆㄧㄢˋ','現':'ㄒㄧㄢˋ','秒':'ㄇㄧㄠˇ','翻':'ㄈㄢ','裡':'ㄌㄧˇ','這':'ㄓㄜˋ','錯':'ㄘㄨㄛˋ','麼':'˙ㄇㄜ',
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -671,6 +675,36 @@ quitBtns.forEach(q => $(q).addEventListener('click', () => {
   disarmQuit(); stopTimers(); stopDrawTimer(); $('#doneBox').classList.remove('show'); phase = 'pick'; show('start');
 }));
 disarmQuit();
+/* ---------- 動畫說明（?demo=1，共用 factory-demo.js）---------- */
+if (DEMO && window.FactoryDemo) FactoryDemo({name:'乘法工廠', LV, T, stopDrawTimer,
+    draw: {cv, ctx, color: () => color, grow, stroke: () => { strokes++; $('#doneDraw').disabled = false; }},
+    reset: () => { $('#doneBox').classList.remove('show'); stopTimers(); stopDrawTimer(); show('start'); },
+    finish: () => { stopTimers(); clearAll(); phase = 'done'; misses = 1; openDone(); if ($('#goMeteor')) $('#goMeteor').hidden = true; },
+  play: async h => {
+    const a = tab, b = Math.min(MHI, Math.max(MLO, 3)), p = a * b, key = k => pad.querySelector(`[data-k="${k}"]`);
+    const type = async n => { for (const d of String(n)) await h.tap(key(d)); await h.tap(key('ok')); };
+    await h.tap(book.querySelector(`.card[data-b="${b}"]`)); await h.wait(700);
+    if (LV === 1){
+      await h.say('點一下盤子，把每一盤擺滿', 1200);
+      for (const g of [...groups.children]) await h.tap(g);
+      await h.say('一共有幾個？點數字，再點確定', 1400);
+      await type(p);
+    } else if (LV === 2){
+      await h.say('一盤一盤跳著算', 1400);
+      for (let k = 1; k <= b; k++) await type(k * a);
+    } else if (LV === 3){
+      await h.say('看圖，先寫每盤幾個，再寫有幾盤', 2000);
+      await h.tap(key(a)); await h.tap(key(b)); await h.wait(600);
+      await h.say('再算一共有幾個', 1200);
+      await type(p);
+    } else {
+      await h.say(LV === 4 ? '圖只出現三秒，要記住' : '只有算式，想一想', LV === 4 ? 3400 : 2000);
+      await type(p + 1); await h.wait(500);
+      await h.say('答錯了，會打開蓋子', 2400);
+      await type(p);
+    }
+  },
+});
 window.__ok = true;
 window.addEventListener('resize', () => { if (cur && groups.children.length){ layout(); } });
 })();
