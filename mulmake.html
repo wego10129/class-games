@@ -239,7 +239,7 @@ svg{display:block}
 </div>
 
 <script>
-{
+(function(){
 /* ---------- 設定：網址參數（老師用 mulmake-qr.html 產生 QR Code）----------
    t＝練哪些乘法（被乘數，1～9，逗號分開，預設 2,5）
    m＝乘數範圍（有幾盤／幾排），預設 2-5，和大屏「認識乘法」一樣；可以到 1-9
@@ -592,7 +592,7 @@ $('#redraw').addEventListener('click', () => { $('#doneBox').classList.remove('s
 $('#goStart').addEventListener('click', () => { pop(600); goDraw(); });
 window.__ok = true;
 window.addEventListener('resize', () => { if (cur && groups.children.length){ layout(); } });
-}
+})();
 </script>
 </body>
 </html>

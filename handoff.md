@@ -12,6 +12,7 @@
 
 ## 舊版 iPad（iPadOS 16.5.1）問題追蹤（2026-11-24）
 - 乘法工廠在 16.5.1 的 iPad 上：開始畫面的標題、等級、「開始」字都沒出現（程式疑似沒有執行），18.7.9 正常。原因還沒找到：程式語法只到 ES2017，Chrome 測試正常。
+- 2026-12-01 除錯訊息拍到：`ReferenceError: Can't find variable: WORDS（第 284 行）`，Safari 16.6.2。推論是舊版 Safari 處理「整段程式包在 `{ … }` 大括號裡、裡面再寫 function」有問題，function 找不到同一層的 `const`。已把 `mulmake.html`、`make10.html` 的 `{ … }` 改成 `(function(){ … })();`。**待使用者用同一台 iPad 重新整理確認**；新頁面一律用 `(function(){ … })();` 包，不要用光大括號。
 - 湊十工廠 v2.1、乘法工廠 v1.1 加上除錯訊息：程式出錯或 1.5 秒內沒跑完，左下角會出現紅框寫原因（`window.__ok`）。注音字型改成 `font-display:swap`。
 - 認識乘法 `mulpic.html`：iPad 上右邊數字鍵盤擠出畫面。`.game` 左欄改成 `minmax(0,1fr)`、`.g-left` 加 `min-width:0`，避免左邊內容把欄位撐寬。待使用者在 iPad 上確認。
 
