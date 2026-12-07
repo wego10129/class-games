@@ -21,3 +21,7 @@
   python3 notes/build_zy.py notes/make10.tpl.html make10.html <bpmfvs>/phonetic/phonic_table_Z.txt BpmfZihiKaiStd_400Regular.ttf
   ```
   （乘法工廠把兩個檔名換成 mulmake）程式會從 `ZY`、`WORDS` 收集用到的字、檢查讀音在字型裡、產生字型子集，填進網頁。
+
+## 撥時鐘 time-dial.html（字型 `TD Bpmf`）
+- 原始檔 `notes/timedial.tpl.html`。所有給孩子看的字集中在 `TX` 物件和提示函式；`ZY` 是用腳本從那一段收字、取讀音表第一個讀音、再手動覆寫破音字（數 ㄕㄨˇ、和 ㄏㄢˋ、著 ˙ㄓㄜ、的 ˙ㄉㄜ、了 ˙ㄌㄜ、分 ㄈㄣ）產生的。「數字」放在 `WORDS`（ㄕㄨˋ）。
+- 建置同上，把檔名換成 timedial。
