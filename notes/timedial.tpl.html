@@ -56,9 +56,6 @@ svg{display:block}
 .card{background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);padding:18px}
 .q{font-size:clamp(28px,6vmin,46px);font-weight:900;line-height:1.7}
 .q em{font-style:normal;background:var(--hl);padding:0 .25em;border-radius:8px;white-space:nowrap}
-.digi{display:flex;gap:8px;margin:10px 0}
-.digi span{font:900 clamp(40px,9vmin,70px)/1 ui-monospace,Menlo,Consolas,monospace;background:var(--ink);color:#7CFFB2;border-radius:12px;padding:8px 16px}
-.digi.off span{color:#3d5262}
 .tip{font-size:clamp(16px,2.6vmin,20px);color:var(--soft)}
 .tip b.b{color:var(--blue)}.tip b.r{color:var(--red)}
 .fb{display:none;font-size:clamp(18px,3vmin,26px);font-weight:900;border-radius:14px;padding:10px 14px;line-height:1.8}
@@ -123,7 +120,6 @@ svg{display:block}
     <div class="card qcard">
       <div class="prog" id="prog"></div>
       <div class="q" id="q"></div>
-      <div class="digi" id="digi"><span id="dh">12</span><span>:</span><span id="dm">00</span></div>
       <div class="tip" id="tip"></div>
     </div>
     <div class="dialbox" id="clockWrap"><svg id="dial" viewBox="0 0 400 400" aria-label="時鐘"></svg></div>
@@ -287,9 +283,6 @@ function render(){
   const set = (id, o) => { const e = $(id); for (const k in o) e.setAttribute(k, o[k]); };
   set('#mh', {x2: mp[0], y2: mp[1]}); set('#mc', {cx: mp[0], cy: mp[1]});
   set('#hh', {x2: hp[0], y2: hp[1]}); set('#hc', {cx: hp[0], cy: hp[1]});
-  $('#dh').textContent = LV === 3 ? '?' : readH();
-  $('#dm').textContent = LV === 3 ? '??' : String(readM()).padStart(2, '0');
-  $('#digi').classList.toggle('off', LV === 3);
 }
 function showTargetGhost(){
   const q = qs[qi], mp = polar(MH, q.m * 6), hp = polar(HH, ((q.h % 12) + q.m / 60) * 30);
