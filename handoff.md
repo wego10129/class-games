@@ -287,4 +287,4 @@
 ## 安全檢查（2026-12-08）
 - 手動審查全站原始碼，沒有可被利用的漏洞（靜態站、無後端、無金鑰、網址參數都有白名單、姓名輸出有 esc）。
 - 已修：`math.html`、`plusnminus.html` 的 `loadP` 加 `scrub()`，讀入進度檔／localStorage 時把字串裡的 < > " ' 換全形、丟掉 `__proto__` 欄位；Chromium 測過正常進度不變、惡意檔無效。
-- 未做（低風險）：Google Fonts 改自己供應（學生 IP 不再送 Google）。
+- 已做：Google Fonts 改自己供應。`assets/fonts/`（341 個 woff2 切片＋`fonts.css`，約 15 MB，OFL 授權；來源是 Google Fonts css2 的 Fredoka、LXGW WenKai TC、Noto Sans TC）。6 個頁面（big-mul、math、meteor-math、mul、mulpic、plusnminus）改連 `assets/fonts/fonts.css`；全站已沒有 googleapis／gstatic。Chromium 測過：0 個外部請求、字型都從本站載入。新頁面要用這三套字，直接連同一個 css，不要再連 Google。
