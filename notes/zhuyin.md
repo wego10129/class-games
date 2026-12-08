@@ -25,3 +25,7 @@
 ## 撥時鐘 time-dial.html（字型 `TD Bpmf`）
 - 原始檔 `notes/timedial.tpl.html`。所有給孩子看的字集中在 `TX` 物件和提示函式；`ZY` 是用腳本從那一段收字、取讀音表第一個讀音、再手動覆寫破音字（數 ㄕㄨˇ、和 ㄏㄢˋ、著 ˙ㄓㄜ、的 ˙ㄉㄜ、了 ˙ㄌㄜ、分 ㄈㄣ）產生的。「數字」放在 `WORDS`（ㄕㄨˋ）。
 - 建置同上，把檔名換成 timedial。
+
+## 看鐘寫時刻 time-read.html（字型 `TR Bpmf`）
+- 原始檔 `notes/timeread.tpl.html`，做法同撥時鐘。破音字覆寫：數 ㄕㄨˇ、和 ㄏㄢˋ、著 ˙ㄓㄜ；`WORDS` 有 數字、一次、一個、格子、數一數。
+- 建置：檔名換成 `notes/timeread.tpl.html time-read.html`。

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>看鐘寫時刻｜課堂遊戲</title>
+<style>
+/*
+看鐘寫時刻 v1.0（2026-12-08）：二年級「時間」單元練習。鐘面給好時刻（不能拖），孩子用數字鍵填「□ 時 □ 分」。
+等級、題目範圍、提示語句沿用撥時鐘：1 新手（整點、半點）／2 勇者（5 分）／3 大師（1 分），每輪 8 題。
+整點的「分」空白或填 0 都算對。答錯會認出「長短針看反」「幾點多多算一時」。錯第 2 次出現虛線答案，照著寫才算完成。
+原始檔 notes/timeread.tpl.html，建置見 notes/zhuyin.md（把檔名換成 timeread）。
+*/
+/* 注音：Bpmf Zihi Kai Std（ButTaiwan bpmfvs 規格，SIL OFL 1.1），只保留這一頁用到的字 */
+@font-face{font-family:'TR Bpmf';src:url(data:font/woff2;base64,__FONT__) format('woff2');font-display:swap}
+.zyt{font-family:'TR Bpmf','PingFang TC',serif;font-weight:400}
+:root{color-scheme:light;--paper:#E3EDF2;--grid:#D0DEE6;--ink:#1B2836;--soft:#4C5D6E;--hl:#FFE066;--red:#D63A3A;--blue:#1E7FD8;--green:#7ED957}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);
+  font-family:"PingFang TC","Heiti TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-weight:700;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden;touch-action:manipulation}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+svg{display:block}
+.n{font-weight:900;font-size:1.15em;margin:0 .1em}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 18px 14px;gap:12px;overflow:auto}
+.screen.show{display:flex}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-size:clamp(26px,4.6vmin,36px);flex:1;display:flex;align-items:center;gap:10px;line-height:1.2}
+.tag{background:var(--hl);border:3px solid var(--ink);border-radius:10px;padding:0 8px;box-shadow:3px 3px 0 var(--ink);font-size:.62em;transform:rotate(-4deg);white-space:nowrap}
+.pill{border:3px solid var(--ink);border-radius:999px;padding:2px 16px;font-size:clamp(17px,2.8vmin,22px);background:var(--hl);white-space:nowrap}
+.btn{font-size:clamp(20px,3.6vmin,28px);font-weight:900;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:8px 22px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:.4em;text-decoration:none;color:var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.go{background:var(--green);font-size:clamp(24px,4.4vmin,34px);padding:10px 36px}
+.small{font-size:clamp(16px,2.6vmin,20px);border:3px solid var(--ink);border-radius:12px;background:#fff;padding:4px 14px;min-height:44px;font-weight:900;box-shadow:3px 3px 0 var(--ink);text-decoration:none;color:var(--ink);white-space:nowrap;display:inline-flex;align-items:center}
+.small.armed{background:#ffd3c4;border-color:#c2410c}
+.small:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+/* 選難度 */
+.pick{font-size:clamp(22px,3.6vmin,30px);margin:6px 0 0}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-content:start}
+.lvl{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);padding:14px 12px;font:inherit;cursor:pointer}
+.lvl:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+.lvl .mini{width:min(150px,26vmin)}
+.lvl h2{margin:0;font-size:clamp(26px,4.6vmin,36px)}
+.lvl p{margin:0;font-size:clamp(16px,2.6vmin,20px);color:var(--soft);line-height:1.9}
+.lvl .cnt{font-size:clamp(15px,2.3vmin,18px)}
+/* 作答 */
+.play{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) min(70vh,40vw,540px);grid-template-areas:'a d' 'b d' 'k d';gap:12px 22px;align-content:safe center;align-items:start}
+.qcard{grid-area:a}.dialbox{grid-area:d;align-self:center}.fbcard{grid-area:b}.kp{grid-area:k}
+.prog{font-size:clamp(16px,2.6vmin,21px);color:var(--soft)}
+.card{background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);padding:12px 18px}
+.q{font-size:clamp(22px,4vmin,34px);font-weight:900;line-height:1.6;white-space:nowrap}
+.ans{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:clamp(28px,5.4vmin,42px);font-weight:900;margin:4px 0}
+.box{width:clamp(70px,10vmin,96px);height:clamp(58px,8.4vmin,78px);border:4px solid var(--ink);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:clamp(34px,6vmin,50px);font-weight:900;background:#fff;padding:0;font-family:inherit}
+#bh{color:var(--red)}#bm{color:var(--blue)}
+.box.on{border-color:var(--blue);background:#EAF4FF;box-shadow:0 0 0 5px #BBDDFB}
+.box.on:empty::after{content:"";width:4px;height:60%;background:var(--blue);animation:blink 1s infinite}
+.box.bad{background:#FFE3E3}
+@keyframes blink{50%{opacity:0}}
+.ghostans{font-size:clamp(17px,2.8vmin,22px);color:var(--soft);margin-top:4px}
+.ghostans b{display:inline-block;border:3px dashed var(--soft);border-radius:10px;padding:0 10px;margin:0 2px}
+.tip.off{display:none}.tip{font-size:clamp(15px,2.4vmin,19px);color:var(--soft)}
+.tip b.b{color:var(--blue)}.tip b.r{color:var(--red)}
+.fb{display:none;font-size:clamp(17px,2.7vmin,22px);font-weight:900;border-radius:14px;padding:6px 14px;line-height:1.75}
+.fb.show{display:block}
+.fb.no{background:#FFF1C7;border:3px solid #E9A93B}
+.fb.ok{background:#DFF5D6;border:3px solid #5CB43A}
+.kp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.key{height:clamp(50px,8vmin,66px);border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:3px 3px 0 var(--ink);font-size:clamp(26px,4.6vmin,34px);font-weight:900;padding:0}
+.key:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.key.del{font-size:clamp(17px,2.8vmin,22px);background:#F3F5F7;grid-column:span 2}
+.kp .btn{grid-column:span 3;min-height:0;padding:0 10px}
+.kp.lock .key{opacity:.35;pointer-events:none}
+.dialbox{width:100%;aspect-ratio:1}
+.mn{display:none}
+.hint .mn{display:block}
+.hint1 .mn{display:none}.hint1 .mn.on{display:block}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.pulse{animation:pulse 1.1s infinite}
+/* 結果 */
+.done{margin:auto;max-width:680px;text-align:center;display:grid;gap:14px}
+.done h2{margin:0;font-size:clamp(32px,6vmin,48px)}
+.big{font-size:clamp(24px,4.4vmin,34px)}
+.stamp{background:#FFF1C7;border:3px solid #E9A93B;border-radius:14px;padding:10px;font-size:clamp(20px,3.4vmin,26px);font-weight:900}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+@media (orientation:portrait){
+  .play{grid-template-columns:minmax(0,1fr);grid-template-areas:'d' 'a' 'b' 'k';gap:10px;align-content:start}
+  .dialbox{width:min(100%,30vh);margin:0 auto}
+  .levels{grid-template-columns:minmax(0,1fr)}
+  .lvl{flex-direction:row;text-align:left;gap:14px}
+  .lvl .mini{width:min(110px,22vw);flex:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.tour-demo .mini{width:9em}
+</style>
+<script>
+/* 舊版 iPad 除錯：程式出錯或沒有執行時，畫面左下角顯示原因，方便拍照回報 */
+(function(){
+  function note(t){
+    var d = document.getElementById('diag');
+    if (!d){ d = document.createElement('div'); d.id = 'diag';
+      d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:90vw;background:#fff3f0;color:#9b1c1c;border:2px solid #9b1c1c;border-radius:8px;padding:6px 10px;font:14px/1.4 sans-serif';
+      (document.body || document.documentElement).appendChild(d); }
+    d.textContent += (d.textContent ? '／' : '') + t;
+  }
+  window.addEventListener('error', function(e){ note('錯誤：' + e.message + '（第 ' + e.lineno + ' 行）'); });
+  window.addEventListener('load', function(){ setTimeout(function(){ if (!window.__ok) note('程式沒有執行（' + navigator.userAgent.replace(/.*OS ([\d_]+).*/, 'iOS $1') + '）'); }, 1500); });
+})();
+</script>
+</head>
+<body>
+<section class="screen show" id="pickScr">
+  <div class="top"><h1><span class="tag">🕒</span><span id="tTitle"></span></h1><a class="small" id="backCat" href="cat-time.html#read"></a></div>
+  <p class="pick" id="tPick"></p>
+  <div class="levels" id="levels"></div>
+</section>
+<section class="screen" id="playScr">
+  <div class="top"><h1><span class="tag">🕒</span><span id="tTitle2"></span></h1><span class="pill" id="lvPill"></span>
+    <button class="small" id="tourBtn" type="button"></button><button class="small" id="quit" type="button"></button></div>
+  <div class="play">
+    <div class="card qcard" id="qcard">
+      <div class="prog" id="prog"></div>
+      <div class="q" id="q"></div>
+      <div class="ans"><button class="box" id="bh" type="button"></button><span id="lh"></span><button class="box" id="bm" type="button"></button><span id="lm"></span></div>
+      <div class="ghostans" id="ghost" hidden></div>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="dialbox" id="clockWrap"><svg id="dial" viewBox="0 0 400 400" aria-label="時鐘"></svg></div>
+    <div class="fbcard"><div class="fb" id="fb"></div></div>
+    <div class="kp" id="kp"></div>
+  </div>
+</section>
+<section class="screen" id="doneScr">
+  <div class="done">
+    <h2 id="dTitle"></h2>
+    <div class="big" id="dScore"></div>
+    <div class="stamp" id="dStamp" hidden></div>
+    <div class="row"><button class="btn go" id="again" type="button"></button><button class="btn" id="change" type="button"></button></div>
+  </div>
+</section>
+<script src="tour.js"></script>
+<script>
+(function(){
+const Q = new URLSearchParams(location.search);
+/* ---------- 注音（同撥時鐘的做法）---------- */
+const WORDS = {
+  '數字':'ㄕㄨˋ ㄗˋ', '一次':'ㄧˊ ㄘˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ', '數一數':'ㄕㄨˇ ㄧˋ ㄕㄨˇ', '一個':'ㄧˊ ˙ㄍㄜ', '格子':'ㄍㄜˊ ˙ㄗ'
+};
+const ZY = {
+  '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '中':'ㄓㄨㄥ', '之':'ㄓ', '了':'˙ㄌㄜ', '以':'ㄧˇ',
+  '例':'ㄌㄧˋ', '個':'ㄍㄜˋ', '先':'ㄒㄧㄢ', '全':'ㄑㄩㄢˊ', '兩':'ㄌㄧㄤˇ', '共':'ㄍㄨㄥˋ', '再':'ㄗㄞˋ', '出':'ㄔㄨ',
+  '分':'ㄈㄣ', '到':'ㄉㄠˋ', '刻':'ㄎㄜˋ', '剛':'ㄍㄤ', '勇':'ㄩㄥˇ', '動':'ㄉㄨㄥˋ', '半':'ㄅㄢˋ', '卡':'ㄎㄚˇ',
+  '反':'ㄈㄢˇ', '可':'ㄎㄜˇ', '和':'ㄏㄢˋ', '哪':'ㄋㄚˇ', '單':'ㄉㄢ', '嗎':'˙ㄇㄚ', '回':'ㄏㄨㄟˊ', '在':'ㄗㄞˋ',
+  '填':'ㄊㄧㄢˊ', '多':'ㄉㄨㄛ', '大':'ㄉㄚˋ', '好':'ㄏㄠˇ', '如':'ㄖㄨˊ', '始':'ㄕˇ', '子':'ㄗˇ', '字':'ㄗˋ',
+  '完':'ㄨㄢˊ', '寫':'ㄒㄧㄝˇ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '小':'ㄒㄧㄠˇ', '就':'ㄐㄧㄡˋ', '局':'ㄐㄩˊ', '師':'ㄕ',
+  '幾':'ㄐㄧˇ', '度':'ㄉㄨˋ', '從':'ㄘㄨㄥˊ', '想':'ㄒㄧㄤˇ', '成':'ㄔㄥˊ', '戰':'ㄓㄢˋ', '手':'ㄕㄡˇ', '才':'ㄘㄞˊ',
+  '拿':'ㄋㄚˊ', '指':'ㄓˇ', '按':'ㄢˋ', '挑':'ㄊㄧㄠˇ', '掉':'ㄉㄧㄠˋ', '提':'ㄊㄧˊ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ',
+  '改':'ㄍㄞˇ', '整':'ㄓㄥˇ', '數':'ㄕㄨˇ', '新':'ㄒㄧㄣ', '是':'ㄕˋ', '時':'ㄕˊ', '會':'ㄏㄨㄟˋ', '有':'ㄧㄡˇ',
+  '果':'ㄍㄨㄛˇ', '格':'ㄍㄜˊ', '案':'ㄢˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '每':'ㄇㄟˇ', '沒':'ㄇㄟˊ', '照':'ㄓㄠˋ',
+  '玩':'ㄨㄢˊ', '現':'ㄒㄧㄢˋ', '略':'ㄌㄩㄝˋ', '的':'˙ㄉㄜ', '看':'ㄎㄢˋ', '知':'ㄓ', '短':'ㄉㄨㄢˇ', '示':'ㄕˋ',
+  '答':'ㄉㄚˊ', '算':'ㄙㄨㄢˋ', '紅':'ㄏㄨㄥˊ', '級':'ㄐㄧˊ', '結':'ㄐㄧㄝˊ', '給':'ㄍㄟˇ', '緊':'ㄐㄧㄣˇ', '老':'ㄌㄠˇ',
+  '者':'ㄓㄜˇ', '自':'ㄗˋ', '色':'ㄙㄜˋ', '著':'˙ㄓㄜ', '藍':'ㄌㄢˊ', '要':'ㄧㄠˋ', '覽':'ㄌㄢˇ', '走':'ㄗㄡˇ',
+  '跳':'ㄊㄧㄠˋ', '這':'ㄓㄜˋ', '進':'ㄐㄧㄣˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '還':'ㄏㄞˊ', '那':'ㄋㄚˋ',
+  '部':'ㄅㄨˋ', '都':'ㄉㄡ', '針':'ㄓㄣ', '錯':'ㄘㄨㄛˋ', '鐘':'ㄓㄨㄥ', '長':'ㄔㄤˊ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ',
+  '關':'ㄍㄨㄢ', '離':'ㄌㄧˊ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ'
+};
+const BPMF = __BPMF__;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isHan = ch => /[㐀-鿿]/.test(ch);
+function yiTone(next){
+  if (!next || !next.py) return 'ㄧ';
+  const p = next.py, t = p[p.length-1];
+  return t === 'ˋ' || p[0] === '˙' ? 'ㄧˊ' : 'ㄧˋ';
+}
+function zy(str){
+  const ch = [...String(str)], seq = [];
+  for (let i = 0; i < ch.length;){
+    let hit = null;
+    for (let L = 3; L >= 2 && !hit; L--){ const w = ch.slice(i, i+L).join(''); if (w.length === L && WORDS[w]) hit = [w, WORDS[w].split(' ')]; }
+    if (hit){ [...hit[0]].forEach((c,k) => seq.push({c, py:hit[1][k], fix:true})); i += [...hit[0]].length; continue; }
+    const c = ch[i]; seq.push({c, py: isHan(c) ? ZY[c] || null : null}); i++;
+  }
+  seq.forEach((x,i) => { if (x.c === '一' && !x.fix) x.py = yiTone(seq[i+1]); });
+  return '<span class="zyt">' + seq.map(x => {
+    if (!x.py) return esc(x.c);
+    const k = (BPMF[x.c] || []).indexOf(x.py);
+    return k > 0 ? x.c + String.fromCodePoint(0xE01E0 + k) : x.c;
+  }).join('') + '</span>';
+}
+const T = s => String(s).split(/(\{[^}]*\})/).map(p => p[0] === '{' ? `<span class="n">${esc(p.slice(1,-1))}</span>` : (p ? zy(p) : '')).join('');
+const $ = s => document.querySelector(s);
+const put = (sel, s) => { $(sel).innerHTML = T(s); };
+
+/* ---------- 所有給孩子看的字都放這裡（建置時照這裡收注音字）---------- */
+const TX = {
+  title:'看鐘寫時刻', pick:'選一個難度', back:'← 回到上一頁',
+  lv:['', '新手', '勇者', '大師'],
+  d1:'整點、半點', d1b:'例如 {3} 時、{6} 時 {30} 分',
+  d2:'5 分、10 分、15 分…', d2b:'答錯了，鐘面才出現分的數字',
+  d3:'幾時幾分都可以', d3b:'答錯了，鐘面才出現分的數字',
+  cnt:'共 {8} 題', q1:'鐘面上是幾時幾分？', hh:'時', mm:'分',
+  tipA:'紅色短針', tipB:'看「時」，', tipC:'藍色長針', tipD:'看「分」',
+  ok:'寫好了', del:'⌫ 擦掉', next:'下一題', see:'看結果', right:'答對了！', close:'再想一想！',
+  needH:'先寫幾時', ghA:'答案是', ghB:'照著寫寫看',
+  quit:'← 回到關卡選單', quit2:'再按一次離開（這一局不算）', tourBtn:'導覽',
+  done:'全部完成！', first:'一次就對', ti:'題', again:'再玩一次', change:'換難度',
+  stamp:'可以挑戰下一級了！拿給老師看',
+  skip:'略過導覽', prev:'上一步', nxt:'下一步', fin:'開始', know:'知道了',
+  t1:'紅色短針看時', t1x:'紅色短針指的是幾時，藍色長針指的是幾分',
+  t2:'點數字填進格子', t2x:'寫好時，會自動跳到分；點格子可以改',
+  t3:'寫好了就按', t3x:'答錯了不要緊，鐘面會出現提示，看提示再寫一次'
+};
+/* 提示句（答錯時）：數字用大括號，會放大。show＝錯第 2 次，把答案也說出來 */
+function hintSwap(){ return '長針、短針看反了嗎？紅色短針看「時」，藍色長針看「分」'; }
+function hintHour(h, m, typed, show){
+  const nx = h % 12 + 1;
+  if (m === 0) return show ? `短針指到 {${h}}，是 {${h}} 時` : '看紅色短針指到哪一個數字';
+  if (show || typed === nx) return `短針還沒走到 {${nx}}，在 {${h}} 和 {${nx}} 中間，是 {${h}} 時多`;
+  return '紅色短針在兩個數字中間，要看剛走過的那一個數字';
+}
+function hintMin(m, show){
+  const k = Math.floor(m / 5), r = m % 5, a = show ? m : '?';
+  if (m === 0) return `分針指到 {12}，是整點，分可以不寫`;
+  if (r === 0) return `分針指到 {${k}}：每 {1} 大格 {5} 分，{${k}} 大格：{5} × {${k}} = {${a}} 分`;
+  if (k === 0) return show ? `分針在 {12} 和 {1} 之間：數 {${r}} 小格，就是 {${r}} 分` : '分針在 {12} 和 {1} 之間：從 {12} 開始，數一數有幾小格';
+  return show ? `分針先數 {${k}} 大格：{5} × {${k}} = {${5*k}} 分，再多 {${r}} 小格，一共 {${m}} 分`
+              : `分針先數 {${k}} 大格：{5} × {${k}} = {${5*k}} 分，再數一數多幾小格`;
+}
+
+/* ---------- 聲音 ---------- */
+let actx = null;
+function pop(f){
+  try{
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*1.5, t+.08);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t+.01); g.gain.exponentialRampToValueAtTime(.0001, t+.16);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+.17);
+  }catch(e){}
+}
+
+/* ---------- 鐘面（和撥時鐘一樣，但不能拖）---------- */
+function polar(r, deg){ const a = deg * Math.PI / 180; return [200 + r * Math.sin(a), 200 - r * Math.cos(a)]; }
+function face(){
+  let s = '<circle cx="200" cy="200" r="190" fill="#FFE29A" stroke="#E9A93B" stroke-width="6"/><circle cx="200" cy="200" r="170" fill="#fff" stroke="#E9A93B" stroke-width="3"/>';
+  for (let i = 0; i < 60; i++){
+    const big = i % 5 === 0, p1 = polar(big ? 146 : 154, i * 6), p2 = polar(164, i * 6);
+    s += `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#1B2836" stroke-width="${big ? 4 : 2}"/>`;
+  }
+  for (let i = 1; i <= 12; i++){ const p = polar(120, i * 30); s += `<text x="${p[0]}" y="${p[1] + 12}" text-anchor="middle" font-size="34" font-weight="900" fill="#1B2836">${i}</text>`; }
+  return s;
+}
+function hands(h, m, main){
+  const id = k => main ? ` id="${k}"` : '';
+  const hp = polar(86, ((h % 12) + m / 60) * 30), mp = polar(128, m * 6);
+  return `<line${id('hh')} x1="200" y1="200" x2="${hp[0]}" y2="${hp[1]}" stroke="#D63A3A" stroke-width="13" stroke-linecap="round"/><line${id('mh')} x1="200" y1="200" x2="${mp[0]}" y2="${mp[1]}" stroke="#1E7FD8" stroke-width="8" stroke-linecap="round"/><circle cx="200" cy="200" r="11" fill="#1B2836"/>`;
+}
+function outer(cls){
+  let s = '';
+  for (let i = 1; i <= 12; i++){ const p = polar(184, i * 30); s += `<g class="${cls}" data-i="${i}"><text x="${p[0]}" y="${p[1] + 5}" text-anchor="middle" font-size="13" font-weight="900" fill="#C25B00">${i * 5}</text></g>`; }
+  return s;
+}
+/* 小圖（選難度、導覽） */
+function clockStr(h, m, opt){
+  opt = opt || {};
+  return '<svg viewBox="0 0 400 400" class="mini">' + face() + (opt.outer ? outer('') : '') + hands(h, m) + '</svg>';
+}
+const dial = $('#dial');
+function drawDial(q){ dial.innerHTML = face() + outer('mn') + hands(q.h, q.m, true); }
+
+/* ---------- 數字鍵 ---------- */
+$('#kp').innerHTML = [1,2,3,4,5,6,7,8,9,0].map(d => `<button class="key" type="button" data-d="${d}">${d}</button>`).join('') +
+  '<button class="key del" type="button" id="del"></button><button class="btn go" id="okBtn" type="button"></button><button class="btn go" id="nextBtn" type="button" hidden></button>';
+
+/* ---------- 狀態 ---------- */
+let LV = 1, qs = [], qi = 0, wrong = 0, firstTry = 0, locked = false;
+let vh = '', vm = '', focus = 'h';
+const full = (k, v) => k === 'h' ? (v.length >= 2 || (v.length === 1 && v !== '1' && v !== '0')) : v.length >= 2;
+function paint(){
+  $('#bh').textContent = vh; $('#bm').textContent = vm;
+  $('#bh').classList.toggle('on', !locked && focus === 'h');
+  $('#bm').classList.toggle('on', !locked && focus === 'm');
+}
+function setFocus(k){ if (locked) return; focus = k; paint(); }
+function typeDigit(d){
+  if (locked) return;
+  $('#b' + focus).classList.remove('bad');
+  let v = focus === 'h' ? vh : vm;
+  /* 「時」已經寫 1，再按 3～9：沒有 13 時以上，當作開始寫分 */
+  if (focus === 'h' && v === '1' && +d >= 3){ focus = 'm'; vm = ''; v = vm; $('#bm').classList.remove('bad'); }
+  v = full(focus, v) ? String(d) : v + d;
+  if (focus === 'h') vh = v; else vm = v;
+  if (focus === 'h' && full('h', vh)) focus = 'm';
+  pop(520); paint();
+}
+function erase(){
+  if (locked) return;
+  if (focus === 'm' && !vm) focus = 'h';
+  if (focus === 'h') vh = vh.slice(0, -1); else vm = vm.slice(0, -1);
+  paint();
+}
+$('#kp').addEventListener('click', e => {
+  const k = e.target.closest('.key'); if (!k) return;
+  if (k.id === 'del') erase(); else typeDigit(k.dataset.d);
+});
+$('#bh').addEventListener('click', () => setFocus('h'));
+$('#bm').addEventListener('click', () => setFocus('m'));
+document.addEventListener('keydown', e => {
+  if (!$('#playScr').classList.contains('show') || document.querySelector('.tour-layer')) return;
+  if (/^[0-9]$/.test(e.key)) typeDigit(e.key);
+  else if (e.key === 'Backspace'){ e.preventDefault(); erase(); }
+  else if (e.key === 'Enter'){ e.preventDefault(); (locked ? $('#nextBtn') : $('#okBtn')).click(); }
+  else if (e.key === 'ArrowLeft') setFocus('h');
+  else if (e.key === 'ArrowRight' || e.key === 'Tab'){ e.preventDefault(); setFocus('m'); }
+});
+
+/* ---------- 出題（和撥時鐘一樣）---------- */
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function makeQs(lv){
+  const hours = shuffle([1,2,3,4,5,6,7,8,9,10,11,12]);
+  let ms;
+  if (lv === 1) ms = shuffle([0,0,0,0,30,30,30,30]);
+  else if (lv === 2) ms = shuffle(shuffle([5,10,15,20,25,30,35,40,45,50,55]).slice(0, 7).concat([0]));
+  else ms = shuffle(shuffle([1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19,21,22,23,24,26,27,28,29,31,32,33,34,36,37,38,39,41,42,43,44,46,47,48,49,51,52,53,54,56,57,58,59]).slice(0, 6).concat(shuffle([5,10,15,20,25,30,35,40,45,50,55]).slice(0, 2)));
+  return ms.map((m, i) => ({h: hours[i], m}));
+}
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
+const timeStr = q => q.m === 0 ? `{${q.h}} ${TX.hh}` : `{${q.h}} ${TX.hh} {${q.m}} ${TX.mm}`;
+
+function startRound(){
+  qs = makeQs(LV); qi = 0; firstTry = 0;
+  put('#lvPill', TX.lv[LV]);
+  show('playScr'); loadQ();
+  Tour.auto('timeread', tourSteps(), tourOpts());
+}
+function loadQ(){
+  const q = qs[qi];
+  wrong = 0; locked = false; vh = ''; vm = ''; focus = 'h';
+  drawDial(q); dial.classList.remove('hint', 'hint1');
+  $('#bh').classList.remove('bad'); $('#bm').classList.remove('bad');
+  $('#kp').classList.remove('lock'); $('#ghost').hidden = true; $('#tip').classList.remove('off');
+  const fb = $('#fb'); fb.className = 'fb'; fb.innerHTML = '';
+  $('#okBtn').hidden = false; $('#nextBtn').hidden = true;
+  put('#prog', `第 {${qi + 1}} 題 ／ 共 {${qs.length}} 題`);
+  paint();
+}
+function check(){
+  if (locked) return;
+  const q = qs[qi], fb = $('#fb');
+  if (!vh){ fb.className = 'fb show no'; fb.innerHTML = T(TX.needH); focus = 'h'; paint(); return; }
+  const h = parseInt(vh, 10), m = vm ? parseInt(vm, 10) : 0;   /* 分空白＝0（整點可以不寫分） */
+  const hOk = h === q.h, mOk = m === q.m;
+  dial.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse'));
+  if (hOk && mOk){
+    locked = true; if (!wrong) firstTry++;
+    pop(660);
+    fb.className = 'fb show ok'; fb.innerHTML = T(TX.right + ' ') + T(timeStr(q));
+    $('#ghost').hidden = true; $('#kp').classList.add('lock');
+    $('#okBtn').hidden = true;
+    put('#nextBtn', qi + 1 < qs.length ? TX.next : TX.see); $('#nextBtn').hidden = false;
+    paint(); return;
+  }
+  wrong++; $('#tip').classList.add('off');
+  const show2 = wrong >= 2, lines = [];
+  const kNum = Math.round(q.m / 5) % 12 || 12;   /* 分針最靠近的數字 */
+  const swap = !hOk && !mOk && h === kNum && h !== q.h;
+  if (swap && !show2){
+    lines.push(hintSwap());
+    dial.querySelector('#hh').classList.add('pulse'); dial.querySelector('#mh').classList.add('pulse');
+  } else {
+    if (!hOk || show2){ lines.push(hintHour(q.h, q.m, h, show2)); if (!hOk) dial.querySelector('#hh').classList.add('pulse'); }
+    if (!mOk || show2){
+      lines.push(hintMin(q.m, show2));
+      if (!mOk){
+        if (LV === 1){
+          dial.classList.add('hint1');
+          const g = dial.querySelector(`.mn[data-i="${q.m === 0 ? 12 : q.m / 5}"]`); if (g) g.classList.add('on');
+        } else dial.classList.add('hint');
+      }
+    }
+  }
+  $('#bh').classList.toggle('bad', !hOk); $('#bm').classList.toggle('bad', !mOk);
+  if (show2){
+    $('#ghost').innerHTML = T(TX.ghA) + ' <b>' + q.h + '</b> ' + T(TX.hh) + (q.m ? ' <b>' + q.m + '</b> ' + T(TX.mm) : '') + T('，' + TX.ghB);
+    $('#ghost').hidden = false;
+    vh = ''; vm = ''; $('#bh').classList.remove('bad'); $('#bm').classList.remove('bad');
+  }
+  focus = hOk && !show2 ? 'm' : 'h';
+  fb.className = 'fb show no'; fb.innerHTML = (show2 ? '' : T(TX.close) + '<br>') + lines.map(T).join('<br>');
+  pop(300); paint();
+}
+$('#okBtn').addEventListener('click', check);
+$('#nextBtn').addEventListener('click', () => {
+  if (qi + 1 < qs.length){ qi++; loadQ(); } else finish();
+});
+function finish(){
+  put('#dTitle', TX.done);
+  put('#dScore', `${TX.first} {${firstTry}} ${TX.ti}`);
+  const st = $('#dStamp');
+  st.hidden = !(firstTry >= 7 && LV < 3); if (!st.hidden) put('#dStamp', TX.stamp);
+  put('#again', TX.again); put('#change', TX.change);
+  show('doneScr');
+}
+$('#again').addEventListener('click', startRound);
+$('#change').addEventListener('click', () => show('pickScr'));
+
+/* ---------- 選難度 ---------- */
+const DEMO_T = [null, [3, 0], [4, 25], [9, 47]];
+$('#levels').innerHTML = [1, 2, 3].map(i =>
+  `<button class="lvl" data-lv="${i}" type="button">${clockStr(DEMO_T[i][0], DEMO_T[i][1])}<span><h2 data-t="lv${i}"></h2><p data-t="d${i}"></p><p data-t="d${i}b"></p><p class="cnt" data-t="cnt"></p></span></button>`).join('');
+document.querySelectorAll('#levels [data-t]').forEach(e => {
+  const k = e.dataset.t; e.innerHTML = T(k.indexOf('lv') === 0 ? TX.lv[+k.slice(2)] : TX[k]);
+});
+$('#levels').addEventListener('click', e => {
+  const b = e.target.closest('.lvl'); if (!b) return;
+  LV = +b.dataset.lv; pop(600); startRound();
+});
+put('#tTitle', TX.title); put('#tTitle2', TX.title); put('#tPick', TX.pick); put('#backCat', TX.back);
+put('#q', TX.q1); put('#lh', TX.hh); put('#lm', TX.mm);
+put('#okBtn', TX.ok); put('#del', TX.del); put('#tourBtn', TX.tourBtn);
+$('#tip').innerHTML = '<b class="r">' + T(TX.tipA) + '</b>' + T(TX.tipB) + '<b class="b">' + T(TX.tipC) + '</b>' + T(TX.tipD);
+put('#quit', TX.quit);
+
+/* ---------- 導覽（第一次進到作答畫面才播，tour.seen 的 timeread）---------- */
+function tourOpts(){
+  return {label: {skip: T(TX.skip), prev: T(TX.prev), next: T(TX.nxt), done: T(TX.fin), ok: T(TX.know)}};
+}
+function tourSteps(){
+  return [
+    {el:'#clockWrap', titleHTML:T(TX.t1), text:T(TX.t1x), demo:clockStr(4, 25)},
+    {el:'#qcard', titleHTML:T(TX.t2), text:T(TX.t2x)},
+    {el:'#okBtn', titleHTML:T(TX.t3), text:T(TX.t3x), demo:clockStr(4, 25, {outer:true})}
+  ];
+}
+$('#tourBtn').addEventListener('click', () => Tour.run('timeread', tourSteps(), tourOpts()));
+
+/* ---------- 遊戲中的出口（手冊）：連按兩下才離開，3 秒沒按就恢復 ---------- */
+let quitArm = 0;
+function disarmQuit(){ clearTimeout(quitArm); quitArm = 0; put('#quit', TX.quit); $('#quit').classList.remove('armed'); }
+$('#quit').addEventListener('click', () => {
+  if (!quitArm){ put('#quit', TX.quit2); $('#quit').classList.add('armed'); quitArm = setTimeout(disarmQuit, 3000); return; }
+  disarmQuit(); show('pickScr');
+});
+disarmQuit();
+
+/* 網址 ?level=1～3：直接開始那一級（老師給學生的連結用） */
+const L0 = parseInt(Q.get('level'), 10);
+if (L0 >= 1 && L0 <= 3){ LV = L0; startRound(); }
+window.__ok = true;
+})();
+</script>
+</body>
+</html>
