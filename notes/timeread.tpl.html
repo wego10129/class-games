@@ -7,10 +7,11 @@
 <title>看鐘寫時刻｜課堂遊戲</title>
 <style>
 /*
-看鐘寫時刻 v1.1（2026-12-15）：二年級「時間」單元練習。鐘面給好時刻（不能拖），孩子用數字鍵填「□ 時 □ 分」。
+看鐘寫時刻 v1.2（2026-12-15）：二年級「時間」單元練習。鐘面給好時刻（不能拖），孩子用數字鍵填「□ 時 □ 分」。
 等級、題目範圍、提示語句沿用撥時鐘：1 新手（整點、半點）／2 勇者（5 分）／3 大師（1 分），每輪 8 題。
 整點的「分」空白或填 0 都算對。答錯會認出「長短針看反」「幾點多多算一時」。錯第 2 次出現虛線答案，照著寫才算完成。
 新手級（1）改成兩步驟：先選紅色短針指的數字，再選藍色長針指 12 還是 6；勇者、大師照舊用數字鍵。
+v1.2：第一次打開先畫自己的角色（hero.js，存在這台平板），結果畫面顯示「比上次多對幾題」和最近 5 輪（鍵名 syups.timeread.prog）。
 結果畫面多一張「給老師看」的診斷卡（一次答對率、平均想幾秒、常錯的地方），只算這一輪，不存檔。
 原始檔 notes/timeread.tpl.html，建置見 notes/zhuyin.md（把檔名換成 timeread）。
 */
@@ -102,6 +103,20 @@ svg{display:block}
 .big{font-size:clamp(24px,4.4vmin,34px)}
 .stamp{background:#FFF1C7;border:3px solid #E9A93B;border-radius:14px;padding:10px;font-size:clamp(20px,3.4vmin,26px);font-weight:900}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.meRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.meRow img{width:clamp(64px,11vmin,92px);height:clamp(64px,11vmin,92px);border:3px solid var(--ink);border-radius:50%;background:#fff;object-fit:contain}
+.meSm{width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;background:#fff;object-fit:contain}
+.meHi{font-size:clamp(22px,3.8vmin,30px)}
+.pcard{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);padding:8px 14px;text-align:left}
+.ph{display:flex;align-items:center;gap:12px}
+.ph img{width:64px;height:64px;border:3px solid var(--ink);border-radius:50%;background:#fff;object-fit:contain;flex:none}
+.ptx{font-size:clamp(22px,3.8vmin,30px);flex:1}.ptx.up{color:#2E7D1B}
+.plab{font-size:clamp(15px,2.4vmin,18px);color:var(--soft);display:flex;align-items:center;gap:8px;margin-top:2px}
+.pbars{display:flex;align-items:flex-end;gap:10px;height:84px;margin:22px 0 2px}
+.pb{flex:1;background:#BBDDFB;border:3px solid var(--ink);border-radius:8px 8px 0 0;position:relative;min-height:8px}
+.pb.now{background:var(--green)}
+.pb b{position:absolute;top:-26px;left:0;right:0;text-align:center;font-size:18px}
+.adm{display:flex;gap:10px;align-items:center;font-weight:400;font-size:15px}
 .tcard{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);padding:8px 14px;text-align:left;font-weight:400;color:var(--ink)}
 .tcard .lab{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);font-weight:700}
 .qm{width:32px;height:32px;min-height:0;border:2px solid var(--ink);border-radius:50%;background:var(--hl);font-size:16px;font-weight:900;padding:0;line-height:1}
@@ -121,6 +136,7 @@ svg{display:block}
   .lvl{flex-direction:row;text-align:left;gap:14px}
   .lvl .mini{width:min(110px,22vw);flex:none}
 }
+@media (max-height:700px){.done{gap:8px}.done h2{font-size:30px}.big{font-size:22px}.pbars{height:52px;margin-top:20px}.ph img{width:48px;height:48px}.ptx{font-size:22px}.stamp{padding:4px;font-size:18px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tour-demo .mini{width:9em}
 </style>
@@ -142,11 +158,13 @@ svg{display:block}
 <body>
 <section class="screen show" id="pickScr">
   <div class="top"><h1><span class="tag">🕒</span><span id="tTitle"></span></h1><a class="small" id="backCat" href="cat-time.html#read"></a></div>
+  <div class="meRow" id="meRow" hidden><img id="meBig" alt=""><span class="meHi" id="meHi"></span><button class="small" id="redraw" type="button"></button></div>
+  <div class="adm" id="adm" hidden><button class="small" id="admClear" type="button">老師用：清除這台的角色和進步紀錄（連按兩下）</button></div>
   <p class="pick" id="tPick"></p>
   <div class="levels" id="levels"></div>
 </section>
 <section class="screen" id="playScr">
-  <div class="top"><h1><span class="tag">🕒</span><span id="tTitle2"></span></h1><span class="pill" id="lvPill"></span>
+  <div class="top"><h1><span class="tag">🕒</span><span id="tTitle2"></span></h1><img class="meSm" id="meSm" alt="" hidden><span class="pill" id="lvPill"></span>
     <button class="small" id="tourBtn" type="button"></button><button class="small" id="quit" type="button"></button></div>
   <div class="play">
     <div class="card qcard" id="qcard">
@@ -168,17 +186,19 @@ svg{display:block}
     <h2 id="dTitle"></h2>
     <div class="big" id="dScore"></div>
     <div class="stamp" id="dStamp" hidden></div>
+    <div class="pcard" id="dProg" hidden></div>
     <div class="tcard" id="dTeach"></div>
     <div class="row"><button class="btn go" id="again" type="button"></button><button class="btn" id="change" type="button"></button></div>
   </div>
 </section>
 <script src="tour.js"></script>
+<script src="hero.js"></script>
 <script>
 (function(){
 const Q = new URLSearchParams(location.search);
 /* ---------- 注音（同撥時鐘的做法）---------- */
 const WORDS = {
-  '數字':'ㄕㄨˋ ㄗˋ', '一次':'ㄧˊ ㄘˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ', '數一數':'ㄕㄨˇ ㄧˋ ㄕㄨˇ', '一個':'ㄧˊ ˙ㄍㄜ', '格子':'ㄍㄜˊ ˙ㄗ'
+  '數字':'ㄕㄨˋ ㄗˋ', '一次':'ㄧˊ ㄘˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ', '數一數':'ㄕㄨˇ ㄧˋ ㄕㄨˇ', '一個':'ㄧˊ ˙ㄍㄜ', '格子':'ㄍㄜˊ ˙ㄗ', '角色':'ㄐㄩㄝˊ ㄙㄜˋ'
 };
 const ZY = {
   '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '中':'ㄓㄨㄥ', '之':'ㄓ', '了':'˙ㄌㄜ', '以':'ㄧˇ',
@@ -196,7 +216,7 @@ const ZY = {
   '者':'ㄓㄜˇ', '自':'ㄗˋ', '色':'ㄙㄜˋ', '著':'˙ㄓㄜ', '藍':'ㄌㄢˊ', '要':'ㄧㄠˋ', '覽':'ㄌㄢˇ', '走':'ㄗㄡˇ',
   '跳':'ㄊㄧㄠˋ', '這':'ㄓㄜˋ', '進':'ㄐㄧㄣˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '還':'ㄏㄞˊ', '那':'ㄋㄚˋ',
   '部':'ㄅㄨˋ', '都':'ㄉㄡ', '針':'ㄓㄣ', '錯':'ㄘㄨㄛˋ', '鐘':'ㄓㄨㄥ', '長':'ㄔㄤˊ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ',
-  '關':'ㄍㄨㄢ', '或':'ㄏㄨㄛˋ', '第':'ㄉㄧˋ', '離':'ㄌㄧˊ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ'
+  '關':'ㄍㄨㄢ', '畫':'ㄏㄨㄚˋ', '你':'ㄋㄧˇ', '角':'ㄐㄧㄠˇ', '重':'ㄔㄨㄥˊ', '用':'ㄩㄥˋ', '預':'ㄩˋ', '設':'ㄕㄜˋ', '歡':'ㄏㄨㄢ', '迎':'ㄧㄥˊ', '來':'ㄌㄞˊ', '比':'ㄅㄧˇ', '最':'ㄗㄨㄟˋ', '高':'ㄍㄠ', '紀':'ㄐㄧˋ', '錄':'ㄌㄨˋ', '樣':'ㄧㄤˋ', '棒':'ㄅㄤˋ', '近':'ㄐㄧㄣˋ', '輪':'ㄌㄨㄣˊ', '台':'ㄊㄞˊ', '平':'ㄆㄧㄥˊ', '板':'ㄅㄢˇ', '去':'ㄑㄩˋ', '只':'ㄓˇ', '己':'ㄐㄧˇ', '記':'ㄐㄧˋ', '或':'ㄏㄨㄛˋ', '第':'ㄉㄧˋ', '離':'ㄌㄧˊ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ'
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -246,6 +266,11 @@ const TX = {
   sq1:'紅色短針，指到（或剛走過）哪一個數字？', sq2:'藍色長針，指到的是幾分？',
   s1:'{1} 看短針', s2:'{2} 看長針', o12:'整點', o6:'半點', ghC:'，照著按', hm0:'藍色長針指到 {12}，是整點，就是 {0} 分',
   u1:'先看短針，再看長針', u1x:'先選短針指到的數字，再選長針指到的是幾分；選對了，答案會自動寫在上面的格子',
+  hTitle:'畫一個你的角色', hDone:'畫好了', hErase:'擦掉重畫', hDef:'先用預設角色', hBack:'不畫了，回去',
+  hi:'歡迎回來！', redraw:'重畫角色', redraw2:'再按一次重畫',
+  pFirst:'第一次紀錄，下次再來比一比！', pUp:'比上次多對 {N} 題！', pUpBest:'比上次多對 {N} 題，是最高紀錄！',
+  pSame:'和你的最高紀錄一樣棒！', pBest:'你的最高紀錄是 {N} 題，再挑戰看看！',
+  pLab:'最近 {5} 輪（一次就對的題數）', pHelpT:'只和自己比', pHelpX:'只和自己的紀錄比，只記在這台平板上。',
   u3:'答錯不要緊', u3x:'答錯了不要緊，鐘面會出現提示，看提示再選一次'
 };
 /* 提示句（答錯時）：數字用大括號，會放大。show＝錯第 2 次，把答案也說出來 */
@@ -380,6 +405,7 @@ const timeStr = q => q.m === 0 ? `{${q.h}} ${TX.hh}` : `{${q.h}} ${TX.hh} {${q.m
 function startRound(){
   qs = makeQs(LV); qi = 0; firstTry = 0; rec = newRec();
   put('#lvPill', TX.lv[LV]);
+  paintMe();
   show('playScr'); loadQ();
   Tour.auto(tourId(), tourSteps(), tourOpts());
 }
@@ -519,8 +545,64 @@ function finish(){
   st.hidden = !(firstTry >= 7 && LV < 3); if (!st.hidden) put('#dStamp', TX.stamp);
   put('#again', TX.again); put('#change', TX.change);
   paintTeach();
+  try{ paintProg(recordProg()); }catch(e){ $('#dProg').hidden = true; }
   show('doneScr');
 }
+/* ---------- 進步紀錄（每個等級留最近 5 輪，只存數字；存在這台平板，不放姓名）---------- */
+const PKEY = 'syups.timeread.prog';
+function loadProg(){
+  try{
+    const o = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}, r = {};
+    [1,2,3].forEach(k => { r[k] = (Array.isArray(o[k]) ? o[k] : []).filter(x => x && typeof x.f === 'number' && typeof x.n === 'number').slice(-5); });
+    return r;
+  }catch(e){ return {1:[], 2:[], 3:[]}; }
+}
+function saveProg(o){ try{ localStorage.setItem(PKEY, JSON.stringify(o)); }catch(e){} }
+function recordProg(){
+  const all = loadProg(), list = all[LV], prev = list[list.length - 1];
+  const best = list.reduce((m, x) => Math.max(m, x.f), -1);
+  list.push({d: new Date().toISOString().slice(0, 10), f: firstTry, n: qs.length}); all[LV] = list.slice(-5); saveProg(all);
+  return {list: all[LV], prev, best};
+}
+function paintProg(p){
+  let tx, up = false;
+  if (!p.prev) tx = TX.pFirst;
+  else if (firstTry > p.prev.f){ up = true; tx = (firstTry > p.best ? TX.pUpBest : TX.pUp).replace('{N}', '{' + (firstTry - p.prev.f) + '}'); }
+  else if (firstTry >= p.best) tx = TX.pSame;
+  else tx = TX.pBest.replace('{N}', '{' + p.best + '}');
+  const box = $('#dProg'), me = Hero.get();
+  box.innerHTML = '<div class="ph">' + (me ? '<img src="' + me + '" alt="">' : '') + '<div class="ptx' + (up ? ' up' : '') + '">' + T(tx) + '</div></div>' +
+    '<div class="pbars">' + p.list.map((x, i) => '<div class="pb' + (i === p.list.length - 1 ? ' now' : '') + '" style="height:' + Math.max(8, Math.round(x.f / x.n * 100)) + '%"><b>' + x.f + '</b></div>').join('') + '</div>' +
+    '<div class="plab">' + T(TX.pLab) + '<button class="qm" id="pHelp" type="button" aria-label="?">?</button></div>';
+  box.hidden = false;
+  $('#pHelp').addEventListener('click', () => Tour.help({titleHTML:T(TX.pHelpT), text:T(TX.pHelpX)}, tourOpts()));
+}
+/* ---------- 我的角色（hero.js）---------- */
+function paintMe(){
+  const me = Hero.get();
+  $('#meRow').hidden = !me; $('#meSm').hidden = !me;
+  if (me){ $('#meBig').src = me; $('#meSm').src = me; }
+}
+function openDraw(first, cb){
+  Hero.open({title:T(TX.hTitle), done:T(TX.hDone), erase:T(TX.hErase), def:T(TX.hDef), cancel: first ? '' : T(TX.hBack)}, () => { paintMe(); if (cb) cb(); });
+}
+let reArm = 0;
+function disarmRedraw(){ clearTimeout(reArm); reArm = 0; put('#redraw', TX.redraw); $('#redraw').classList.remove('armed'); }
+$('#redraw').addEventListener('click', () => {
+  if (!reArm){ put('#redraw', TX.redraw2); $('#redraw').classList.add('armed'); reArm = setTimeout(disarmRedraw, 3000); return; }
+  disarmRedraw(); openDraw(false);
+});
+/* 老師用：連點標題 5 下才出現「清除」，連按兩下才清（手冊）；一次清掉角色和進步紀錄 */
+let tapN = 0, tapT = 0, clrArm = 0;
+$('#tTitle').addEventListener('click', () => {
+  tapN++; clearTimeout(tapT); tapT = setTimeout(() => { tapN = 0; }, 2500);
+  if (tapN >= 5){ tapN = 0; $('#adm').hidden = false; }
+});
+$('#admClear').addEventListener('click', e => {
+  if (!clrArm){ e.target.textContent = '再按一次才會清除'; e.target.classList.add('armed'); clrArm = setTimeout(() => { clrArm = 0; e.target.textContent = '老師用：清除這台的角色和進步紀錄（連按兩下）'; e.target.classList.remove('armed'); }, 3000); return; }
+  Hero.clear(); try{ localStorage.removeItem(PKEY); }catch(x){} location.reload();
+});
+
 /* 給老師看的診斷卡（老師用，不加注音；只算這一輪，不存檔）。同一種錯 2 次以上才提醒，只錯 1 次放小字 */
 const ERR_LABEL = {swap:'長短針容易看反', plus1:'「幾點多」常多算 1 小時', hour:'「時」常看錯', min:'「分」常看錯'};
 function paintTeach(){
@@ -561,7 +643,7 @@ put('#tTitle', TX.title); put('#tTitle2', TX.title); put('#tPick', TX.pick); put
 put('#q', TX.q1); put('#lh', TX.hh); put('#lm', TX.mm);
 put('#okBtn', TX.ok); put('#del', TX.del); put('#tourBtn', TX.tourBtn);
 $('#tip').innerHTML = '<b class="r">' + T(TX.tipA) + '</b>' + T(TX.tipB) + '<b class="b">' + T(TX.tipC) + '</b>' + T(TX.tipD);
-put('#quit', TX.quit);
+put('#quit', TX.quit); put('#meHi', TX.hi);
 
 /* ---------- 導覽（第一次進到作答畫面才播，tour.seen 的 timeread）---------- */
 function tourOpts(){
@@ -593,7 +675,9 @@ disarmQuit();
 
 /* 網址 ?level=1～3：直接開始那一級（老師給學生的連結用） */
 const L0 = parseInt(Q.get('level'), 10);
-if (L0 >= 1 && L0 <= 3){ LV = L0; startRound(); }
+disarmRedraw(); paintMe();
+const boot = () => { if (L0 >= 1 && L0 <= 3){ LV = L0; startRound(); } };
+if (!Hero.get()) openDraw(true, boot); else boot();   /* 這台平板第一次打開：先畫角色 */
 window.__ok = true;
 })();
 </script>
