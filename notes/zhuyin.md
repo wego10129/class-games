@@ -32,3 +32,6 @@
 ## 看鐘寫時刻 time-read.html（字型 `TR Bpmf`）
 - 原始檔 `notes/timeread.tpl.html`，做法同撥時鐘。破音字覆寫：數 ㄕㄨˇ、和 ㄏㄢˋ、著 ˙ㄓㄜ；`WORDS` 有 數字、一次、一個、格子、數一數。
 - 建置：檔名換成 `notes/timeread.tpl.html time-read.html`。v1.1 新增字：或、第（`ZY`）。診斷卡是給老師看的，不加注音。v1.2 新增字：畫、你、角（角色放 `WORDS`）、重、用、預、設、歡、迎、來、比、最、高、紀、錄、樣、棒、近、輪、台、平、板、去、只、己、記；`hero.js` 的字由頁面傳進去（`Hero.open` 的 `L`），所以注音字都要加在頁面的 `ZY`。
+
+## 乘法運動會 mul-race.html（字型 `TK Bpmf`）
+- 原始檔 `notes/mulrace.tpl.html`（從 timecheck 範本拆出來，只留要用的 CSS、注音函式、角色、導覽）。建置：`python3 notes/build_zy.py notes/mulrace.tpl.html mul-race.html <phonic_table_Z.txt> <字型.ttf>`。新增的注音字：三久乘內前加命定幫序影往快扣條法牌獎目破秒能試跑較追運金銀銅鍵順。給老師看的診斷卡、「老師用」按鈕不加注音。
