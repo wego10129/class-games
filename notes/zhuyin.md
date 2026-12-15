@@ -28,4 +28,4 @@
 
 ## 看鐘寫時刻 time-read.html（字型 `TR Bpmf`）
 - 原始檔 `notes/timeread.tpl.html`，做法同撥時鐘。破音字覆寫：數 ㄕㄨˇ、和 ㄏㄢˋ、著 ˙ㄓㄜ；`WORDS` 有 數字、一次、一個、格子、數一數。
-- 建置：檔名換成 `notes/timeread.tpl.html time-read.html`。v1.1 新增字：或、第（`ZY`）。診斷卡是給老師看的，不加注音。
+- 建置：檔名換成 `notes/timeread.tpl.html time-read.html`。v1.1 新增字：或、第（`ZY`）。診斷卡是給老師看的，不加注音。v1.2 新增字：畫、你、角（角色放 `WORDS`）、重、用、預、設、歡、迎、來、比、最、高、紀、錄、樣、棒、近、輪、台、平、板、去、只、己、記；`hero.js` 的字由頁面傳進去（`Hero.open` 的 `L`），所以注音字都要加在頁面的 `ZY`。
