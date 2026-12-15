@@ -77,6 +77,7 @@ svg{display:block}
 .kp.lock .key{opacity:.35;pointer-events:none}
 .dialbox{width:100%;aspect-ratio:1}
 .sp{grid-area:k;display:grid;gap:10px}
+.two .box.on:empty::after{content:none}
 .steps{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 4px}
 .st{border:3px solid var(--ink);border-radius:999px;padding:0 12px;font-size:clamp(15px,2.4vmin,19px);background:#fff;color:var(--soft)}
 .st.on{background:var(--hl);color:var(--ink)}
@@ -242,9 +243,9 @@ const TX = {
   t1:'紅色短針看時', t1x:'紅色短針指的是幾時，藍色長針指的是幾分',
   t2:'點數字填進格子', t2x:'寫好時，會自動跳到分；點格子可以改',
   t3:'寫好了就按', t3x:'答錯了不要緊，鐘面會出現提示，看提示再寫一次',
-  sq1:'紅色短針，指到（或剛走過）哪一個數字？', sq2:'藍色長針，指到 {12} 還是 {6}？',
-  s1:'{1} 看短針', s2:'{2} 看長針', o12:'整點', o6:'半點', ghC:'，照著按',
-  u1:'先看短針，再看長針', u1x:'先選短針指到的數字，再選長針指 {12} 還是 {6}；選對了，答案會自動寫在上面的格子',
+  sq1:'紅色短針，指到（或剛走過）哪一個數字？', sq2:'藍色長針，指到的是幾分？',
+  s1:'{1} 看短針', s2:'{2} 看長針', o12:'整點', o6:'半點', ghC:'，照著按', hm0:'藍色長針指到 {12}，是整點，就是 {0} 分',
+  u1:'先看短針，再看長針', u1x:'先選短針指到的數字，再選長針指到的是幾分；選對了，答案會自動寫在上面的格子',
   u3:'答錯不要緊', u3x:'答錯了不要緊，鐘面會出現提示，看提示再選一次'
 };
 /* 提示句（答錯時）：數字用大括號，會放大。show＝錯第 2 次，把答案也說出來 */
@@ -386,6 +387,7 @@ function loadQ(){
   const q = qs[qi];
   wrong = 0; locked = false; vh = ''; vm = ''; focus = 'h';
   two = LV === 1; step = 0; swr = 0; qerr = new Set(); qtFirst = null; qt0 = Date.now();
+  $('#qcard').classList.toggle('two', two);
   $('#kp').hidden = two; $('#sp').hidden = !two; $('#steps').hidden = !two; $('#next1').hidden = true;
   drawDial(q); dial.classList.remove('hint', 'hint1');
   $('#bh').classList.remove('bad'); $('#bm').classList.remove('bad');
@@ -410,7 +412,7 @@ function renderTwo(){
   put('#q', step === 0 ? TX.sq1 : TX.sq2);
   const o = $('#opts');
   if (step === 0){ o.style.setProperty('--n', 3); o.innerHTML = optSet(q).map(v => `<button class="opt r" type="button" data-v="${v}">${v}</button>`).join(''); }
-  else { o.style.setProperty('--n', 2); o.innerHTML = `<button class="opt b" type="button" data-v="12">12<small>${T(TX.o12)}</small></button><button class="opt b" type="button" data-v="6">6<small>${T(TX.o6)}</small></button>`; }
+  else { o.style.setProperty('--n', 2); o.innerHTML = `<button class="opt b" type="button" data-v="0">0<small>${T(TX.mm + '（' + TX.o12 + '）')}</small></button><button class="opt b" type="button" data-v="30">30<small>${T(TX.mm + '（' + TX.o6 + '）')}</small></button>`; }
   focus = step === 0 ? 'h' : 'm'; paint();
 }
 function pickTwo(btn){
@@ -418,7 +420,7 @@ function pickTwo(btn){
   noteAttempt();
   const q = qs[qi], fb = $('#fb'), v = +btn.dataset.v;
   dial.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse'));
-  const right = step === 0 ? v === q.h : v === (q.m === 0 ? 12 : 6);
+  const right = step === 0 ? v === q.h : v === q.m;
   if (right){
     pop(660);
     if (step === 0){
@@ -427,7 +429,7 @@ function pickTwo(btn){
       renderTwo(); return;
     }
     locked = true; if (!wrong) firstTry++;
-    vm = q.m ? String(q.m) : '';
+    vm = String(q.m);
     doneQ(q);
     fb.className = 'fb show ok'; fb.innerHTML = T(TX.right + ' ') + T(timeStr(q));
     $('#ghost').hidden = true; btn.classList.add('ok');
@@ -443,14 +445,14 @@ function pickTwo(btn){
     if (swap){ qerr.add('swap'); lines.push(hintSwap()); dial.querySelector('#hh').classList.add('pulse'); dial.querySelector('#mh').classList.add('pulse'); }
     else { qerr.add(q.m > 0 && v === q.h % 12 + 1 ? 'plus1' : 'hour'); lines.push(hintHour(q.h, q.m, v, show2)); dial.querySelector('#hh').classList.add('pulse'); }
   } else {
-    qerr.add('min'); lines.push(hintMin(q.m, show2));
+    qerr.add('min'); lines.push(q.m === 0 ? TX.hm0 : hintMin(q.m, show2));
     dial.classList.add('hint1');
     const g = dial.querySelector(`.mn[data-i="${q.m === 0 ? 12 : q.m / 5}"]`); if (g) g.classList.add('on');
     dial.querySelector('#mh').classList.add('pulse');
   }
   if (show2){
     left[0].classList.add('guide');
-    $('#ghost').innerHTML = T(TX.ghA) + ' <b>' + (step === 0 ? q.h : (q.m === 0 ? 12 : 6)) + '</b>' + T(TX.ghC); $('#ghost').hidden = false;
+    $('#ghost').innerHTML = T(TX.ghA) + ' <b>' + (step === 0 ? q.h : q.m) + '</b>' + T(step === 0 ? TX.ghC : TX.mm + TX.ghC); $('#ghost').hidden = false;
   }
   fb.className = 'fb show no'; fb.innerHTML = (show2 ? '' : T(TX.close) + '<br>') + lines.map(T).join('<br>');
 }
