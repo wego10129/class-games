@@ -113,7 +113,7 @@ svg{display:block}
 .ptx{font-size:clamp(22px,3.8vmin,30px);flex:1}.ptx.up{color:#2E7D1B}
 .plab{font-size:clamp(15px,2.4vmin,18px);color:var(--soft);display:flex;align-items:center;gap:8px;margin-top:2px}
 .pbars{display:flex;align-items:flex-end;gap:10px;height:84px;margin:22px 0 2px}
-.pb{flex:1;background:#BBDDFB;border:3px solid var(--ink);border-radius:8px 8px 0 0;position:relative;min-height:8px}
+.pb{flex:1;max-width:96px;background:#BBDDFB;border:3px solid var(--ink);border-radius:8px 8px 0 0;position:relative;min-height:8px}
 .pb.now{background:var(--green)}
 .pb b{position:absolute;top:-26px;left:0;right:0;text-align:center;font-size:18px}
 .adm{display:flex;gap:10px;align-items:center;font-weight:400;font-size:15px}
@@ -573,7 +573,7 @@ function paintProg(p){
   const box = $('#dProg'), me = Hero.get();
   box.innerHTML = '<div class="ph">' + (me ? '<img src="' + me + '" alt="">' : '') + '<div class="ptx' + (up ? ' up' : '') + '">' + T(tx) + '</div></div>' +
     '<div class="pbars">' + p.list.map((x, i) => '<div class="pb' + (i === p.list.length - 1 ? ' now' : '') + '" style="height:' + Math.max(8, Math.round(x.f / x.n * 100)) + '%"><b>' + x.f + '</b></div>').join('') + '</div>' +
-    '<div class="plab">' + T(TX.pLab) + '<button class="qm" id="pHelp" type="button" aria-label="?">?</button></div>';
+    '<div class="plab"><span>' + T(TX.pLab) + '</span><button class="qm" id="pHelp" type="button" aria-label="?">?</button></div>';
   box.hidden = false;
   $('#pHelp').addEventListener('click', () => Tour.help({titleHTML:T(TX.pHelpT), text:T(TX.pHelpX)}, tourOpts()));
 }
