@@ -7,9 +7,11 @@
 <title>看鐘寫時刻｜課堂遊戲</title>
 <style>
 /*
-看鐘寫時刻 v1.0（2026-12-08）：二年級「時間」單元練習。鐘面給好時刻（不能拖），孩子用數字鍵填「□ 時 □ 分」。
+看鐘寫時刻 v1.1（2026-12-15）：二年級「時間」單元練習。鐘面給好時刻（不能拖），孩子用數字鍵填「□ 時 □ 分」。
 等級、題目範圍、提示語句沿用撥時鐘：1 新手（整點、半點）／2 勇者（5 分）／3 大師（1 分），每輪 8 題。
 整點的「分」空白或填 0 都算對。答錯會認出「長短針看反」「幾點多多算一時」。錯第 2 次出現虛線答案，照著寫才算完成。
+新手級（1）改成兩步驟：先選紅色短針指的數字，再選藍色長針指 12 還是 6；勇者、大師照舊用數字鍵。
+結果畫面多一張「給老師看」的診斷卡（一次答對率、平均想幾秒、常錯的地方），只算這一輪，不存檔。
 原始檔 notes/timeread.tpl.html，建置見 notes/zhuyin.md（把檔名換成 timeread）。
 */
 /* 注音：Bpmf Zihi Kai Std（ButTaiwan bpmfvs 規格，SIL OFL 1.1），只保留這一頁用到的字 */
@@ -74,6 +76,20 @@ svg{display:block}
 .kp .btn{grid-column:span 3;min-height:0;padding:0 10px}
 .kp.lock .key{opacity:.35;pointer-events:none}
 .dialbox{width:100%;aspect-ratio:1}
+.sp{grid-area:k;display:grid;gap:10px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 4px}
+.st{border:3px solid var(--ink);border-radius:999px;padding:0 12px;font-size:clamp(15px,2.4vmin,19px);background:#fff;color:var(--soft)}
+.st.on{background:var(--hl);color:var(--ink)}
+.st.fin{background:#DFF5D6;color:var(--ink)}
+.opts{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px}
+.opt{height:clamp(58px,9.4vmin,78px);border:3px solid var(--ink);border-radius:16px;background:#fff;box-shadow:4px 4px 0 var(--ink);font-size:clamp(30px,5.6vmin,44px);font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;padding:0}
+.opt small{font-size:clamp(15px,2.4vmin,19px);color:var(--soft)}
+.opt.r{color:var(--red)}.opt.b{color:var(--blue)}
+.opt:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.opt.lock{opacity:.35;box-shadow:none;pointer-events:none}
+.opt.guide{border-style:dashed;border-color:var(--blue);background:#EAF4FF}
+.opt.ok{background:#DFF5D6;border-color:#5CB43A;pointer-events:none}
+.sp .btn.go{min-height:54px}
 .mn{display:none}
 .hint .mn{display:block}
 .hint1 .mn{display:none}.hint1 .mn.on{display:block}
@@ -85,6 +101,18 @@ svg{display:block}
 .big{font-size:clamp(24px,4.4vmin,34px)}
 .stamp{background:#FFF1C7;border:3px solid #E9A93B;border-radius:14px;padding:10px;font-size:clamp(20px,3.4vmin,26px);font-weight:900}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.tcard{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);padding:8px 14px;text-align:left;font-weight:400;color:var(--ink)}
+.tcard .lab{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);font-weight:700}
+.qm{width:32px;height:32px;min-height:0;border:2px solid var(--ink);border-radius:50%;background:var(--hl);font-size:16px;font-weight:900;padding:0;line-height:1}
+.tn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
+.tn div{border:2px solid #cfd8e0;border-radius:12px;background:#F7FAFC;padding:2px 10px}
+.tn b{display:block;font-size:clamp(22px,3.8vmin,30px);line-height:1.4}
+.tn span{font-size:14px;color:var(--soft)}
+.tgs{display:flex;flex-wrap:wrap;gap:8px}
+.tg{border-radius:999px;border:3px solid;padding:0 12px;font-size:17px;font-weight:700}
+.tg.g{background:#DFF5D6;border-color:#5CB43A}
+.tg.w{background:#FFF1C7;border-color:#E9A93B}
+.once{font-size:14px;color:var(--soft);margin-top:4px}
 @media (orientation:portrait){
   .play{grid-template-columns:minmax(0,1fr);grid-template-areas:'d' 'a' 'b' 'k';gap:10px;align-content:start}
   .dialbox{width:min(100%,30vh);margin:0 auto}
@@ -122,6 +150,7 @@ svg{display:block}
   <div class="play">
     <div class="card qcard" id="qcard">
       <div class="prog" id="prog"></div>
+      <div class="steps" id="steps" hidden></div>
       <div class="q" id="q"></div>
       <div class="ans"><button class="box" id="bh" type="button"></button><span id="lh"></span><button class="box" id="bm" type="button"></button><span id="lm"></span></div>
       <div class="ghostans" id="ghost" hidden></div>
@@ -130,6 +159,7 @@ svg{display:block}
     <div class="dialbox" id="clockWrap"><svg id="dial" viewBox="0 0 400 400" aria-label="時鐘"></svg></div>
     <div class="fbcard"><div class="fb" id="fb"></div></div>
     <div class="kp" id="kp"></div>
+    <div class="sp" id="sp" hidden><div class="opts" id="opts"></div><button class="btn go" id="next1" type="button" hidden></button></div>
   </div>
 </section>
 <section class="screen" id="doneScr">
@@ -137,6 +167,7 @@ svg{display:block}
     <h2 id="dTitle"></h2>
     <div class="big" id="dScore"></div>
     <div class="stamp" id="dStamp" hidden></div>
+    <div class="tcard" id="dTeach"></div>
     <div class="row"><button class="btn go" id="again" type="button"></button><button class="btn" id="change" type="button"></button></div>
   </div>
 </section>
@@ -164,7 +195,7 @@ const ZY = {
   '者':'ㄓㄜˇ', '自':'ㄗˋ', '色':'ㄙㄜˋ', '著':'˙ㄓㄜ', '藍':'ㄌㄢˊ', '要':'ㄧㄠˋ', '覽':'ㄌㄢˇ', '走':'ㄗㄡˇ',
   '跳':'ㄊㄧㄠˋ', '這':'ㄓㄜˋ', '進':'ㄐㄧㄣˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '還':'ㄏㄞˊ', '那':'ㄋㄚˋ',
   '部':'ㄅㄨˋ', '都':'ㄉㄡ', '針':'ㄓㄣ', '錯':'ㄘㄨㄛˋ', '鐘':'ㄓㄨㄥ', '長':'ㄔㄤˊ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ',
-  '關':'ㄍㄨㄢ', '離':'ㄌㄧˊ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ'
+  '關':'ㄍㄨㄢ', '或':'ㄏㄨㄛˋ', '第':'ㄉㄧˋ', '離':'ㄌㄧˊ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ'
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -210,7 +241,11 @@ const TX = {
   skip:'略過導覽', prev:'上一步', nxt:'下一步', fin:'開始', know:'知道了',
   t1:'紅色短針看時', t1x:'紅色短針指的是幾時，藍色長針指的是幾分',
   t2:'點數字填進格子', t2x:'寫好時，會自動跳到分；點格子可以改',
-  t3:'寫好了就按', t3x:'答錯了不要緊，鐘面會出現提示，看提示再寫一次'
+  t3:'寫好了就按', t3x:'答錯了不要緊，鐘面會出現提示，看提示再寫一次',
+  sq1:'紅色短針，指到（或剛走過）哪一個數字？', sq2:'藍色長針，指到 {12} 還是 {6}？',
+  s1:'{1} 看短針', s2:'{2} 看長針', o12:'整點', o6:'半點', ghC:'，照著按',
+  u1:'先看短針，再看長針', u1x:'先選短針指到的數字，再選長針指 {12} 還是 {6}；選對了，答案會自動寫在上面的格子',
+  u3:'答錯不要緊', u3x:'答錯了不要緊，鐘面會出現提示，看提示再選一次'
 };
 /* 提示句（答錯時）：數字用大括號，會放大。show＝錯第 2 次，把答案也說出來 */
 function hintSwap(){ return '長針、短針看反了嗎？紅色短針看「時」，藍色長針看「分」'; }
@@ -278,15 +313,26 @@ $('#kp').innerHTML = [1,2,3,4,5,6,7,8,9,0].map(d => `<button class="key" type="b
 /* ---------- 狀態 ---------- */
 let LV = 1, qs = [], qi = 0, wrong = 0, firstTry = 0, locked = false;
 let vh = '', vm = '', focus = 'h';
+let two = false, step = 0, swr = 0, qerr = new Set(), qt0 = 0, qtFirst = null, rec = null;
+/* 老師診斷卡要用的紀錄：只算這一輪，不存檔 */
+const newRec = () => ({times:[], err:{swap:0, plus1:0, hour:0, min:0}, cat:{0:{n:0, ok:0}, 30:{n:0, ok:0}}});
+const kNumOf = q => Math.round(q.m / 5) % 12 || 12;   /* 分針最靠近的數字 */
+const noteAttempt = () => { if (qtFirst === null) qtFirst = Math.min(30, (Date.now() - qt0) / 1000); };
+setInterval(() => { if (window.Tour && Tour.isOpen()) qt0 = Date.now(); }, 200);   /* 導覽開著的時間不算思考時間 */
+function doneQ(q){
+  rec.times.push(qtFirst === null ? 0 : qtFirst);
+  qerr.forEach(k => { rec.err[k]++; });
+  const c = rec.cat[q.m]; if (c){ c.n++; if (!wrong) c.ok++; }
+}
 const full = (k, v) => k === 'h' ? (v.length >= 2 || (v.length === 1 && v !== '1' && v !== '0')) : v.length >= 2;
 function paint(){
   $('#bh').textContent = vh; $('#bm').textContent = vm;
   $('#bh').classList.toggle('on', !locked && focus === 'h');
   $('#bm').classList.toggle('on', !locked && focus === 'm');
 }
-function setFocus(k){ if (locked) return; focus = k; paint(); }
+function setFocus(k){ if (locked || two) return; focus = k; paint(); }
 function typeDigit(d){
-  if (locked) return;
+  if (locked || two) return;
   $('#b' + focus).classList.remove('bad');
   let v = focus === 'h' ? vh : vm;
   /* 「時」已經寫 1，再按 3～9：沒有 13 時以上，當作開始寫分 */
@@ -297,7 +343,7 @@ function typeDigit(d){
   pop(520); paint();
 }
 function erase(){
-  if (locked) return;
+  if (locked || two) return;
   if (focus === 'm' && !vm) focus = 'h';
   if (focus === 'h') vh = vh.slice(0, -1); else vm = vm.slice(0, -1);
   paint();
@@ -312,7 +358,7 @@ document.addEventListener('keydown', e => {
   if (!$('#playScr').classList.contains('show') || document.querySelector('.tour-layer')) return;
   if (/^[0-9]$/.test(e.key)) typeDigit(e.key);
   else if (e.key === 'Backspace'){ e.preventDefault(); erase(); }
-  else if (e.key === 'Enter'){ e.preventDefault(); (locked ? $('#nextBtn') : $('#okBtn')).click(); }
+  else if (e.key === 'Enter'){ e.preventDefault(); if (two){ if (locked) $('#next1').click(); } else (locked ? $('#nextBtn') : $('#okBtn')).click(); }
   else if (e.key === 'ArrowLeft') setFocus('h');
   else if (e.key === 'ArrowRight' || e.key === 'Tab'){ e.preventDefault(); setFocus('m'); }
 });
@@ -331,31 +377,97 @@ function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList
 const timeStr = q => q.m === 0 ? `{${q.h}} ${TX.hh}` : `{${q.h}} ${TX.hh} {${q.m}} ${TX.mm}`;
 
 function startRound(){
-  qs = makeQs(LV); qi = 0; firstTry = 0;
+  qs = makeQs(LV); qi = 0; firstTry = 0; rec = newRec();
   put('#lvPill', TX.lv[LV]);
   show('playScr'); loadQ();
-  Tour.auto('timeread', tourSteps(), tourOpts());
+  Tour.auto(tourId(), tourSteps(), tourOpts());
 }
 function loadQ(){
   const q = qs[qi];
   wrong = 0; locked = false; vh = ''; vm = ''; focus = 'h';
+  two = LV === 1; step = 0; swr = 0; qerr = new Set(); qtFirst = null; qt0 = Date.now();
+  $('#kp').hidden = two; $('#sp').hidden = !two; $('#steps').hidden = !two; $('#next1').hidden = true;
   drawDial(q); dial.classList.remove('hint', 'hint1');
   $('#bh').classList.remove('bad'); $('#bm').classList.remove('bad');
-  $('#kp').classList.remove('lock'); $('#ghost').hidden = true; $('#tip').classList.remove('off');
+  $('#kp').classList.remove('lock'); $('#ghost').hidden = true; $('#tip').classList.remove('off'); $('#tip').hidden = two;
   const fb = $('#fb'); fb.className = 'fb'; fb.innerHTML = '';
   $('#okBtn').hidden = false; $('#nextBtn').hidden = true;
   put('#prog', `第 {${qi + 1}} 題 ／ 共 {${qs.length}} 題`);
+  if (two) renderTwo(); else put('#q', TX.q1);
   paint();
 }
+/* ---------- 新手級：兩步驟（先短針、再長針）---------- */
+function optSet(q){
+  const s = [q.h];
+  [kNumOf(q), q.h % 12 + 1].forEach(v => { if (s.indexOf(v) < 0) s.push(v); });   /* 常見錯：長短針看反、多算一時 */
+  const pool = shuffle([1,2,3,4,5,6,7,8,9,10,11,12].filter(v => s.indexOf(v) < 0));
+  while (s.length < 3) s.push(pool.pop());
+  return shuffle(s);
+}
+function renderTwo(){
+  const q = qs[qi];
+  $('#steps').innerHTML = `<span class="st ${step === 0 ? 'on' : 'fin'}">${T(TX.s1)}${step ? ' ✓' : ''}</span><span class="st ${step === 1 ? 'on' : ''}">${T(TX.s2)}</span>`;
+  put('#q', step === 0 ? TX.sq1 : TX.sq2);
+  const o = $('#opts');
+  if (step === 0){ o.style.setProperty('--n', 3); o.innerHTML = optSet(q).map(v => `<button class="opt r" type="button" data-v="${v}">${v}</button>`).join(''); }
+  else { o.style.setProperty('--n', 2); o.innerHTML = `<button class="opt b" type="button" data-v="12">12<small>${T(TX.o12)}</small></button><button class="opt b" type="button" data-v="6">6<small>${T(TX.o6)}</small></button>`; }
+  focus = step === 0 ? 'h' : 'm'; paint();
+}
+function pickTwo(btn){
+  if (locked) return;
+  noteAttempt();
+  const q = qs[qi], fb = $('#fb'), v = +btn.dataset.v;
+  dial.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse'));
+  const right = step === 0 ? v === q.h : v === (q.m === 0 ? 12 : 6);
+  if (right){
+    pop(660);
+    if (step === 0){
+      vh = String(q.h); step = 1; swr = 0;
+      fb.className = 'fb'; fb.innerHTML = ''; $('#ghost').hidden = true; dial.classList.remove('hint', 'hint1');
+      renderTwo(); return;
+    }
+    locked = true; if (!wrong) firstTry++;
+    vm = q.m ? String(q.m) : '';
+    doneQ(q);
+    fb.className = 'fb show ok'; fb.innerHTML = T(TX.right + ' ') + T(timeStr(q));
+    $('#ghost').hidden = true; btn.classList.add('ok');
+    $('#opts').querySelectorAll('.opt').forEach(b => { if (b !== btn) b.classList.add('lock'); });
+    put('#next1', qi + 1 < qs.length ? TX.next : TX.see); $('#next1').hidden = false;
+    $('#steps').innerHTML = `<span class="st fin">${T(TX.s1)} ✓</span><span class="st fin">${T(TX.s2)} ✓</span>`;
+    paint(); return;
+  }
+  wrong++; swr++; btn.classList.add('lock'); pop(300);
+  const left = [...$('#opts').querySelectorAll('.opt:not(.lock)')], show2 = left.length === 1, lines = [];
+  if (step === 0){
+    const swap = v === kNumOf(q) && v !== q.h;
+    if (swap){ qerr.add('swap'); lines.push(hintSwap()); dial.querySelector('#hh').classList.add('pulse'); dial.querySelector('#mh').classList.add('pulse'); }
+    else { qerr.add(q.m > 0 && v === q.h % 12 + 1 ? 'plus1' : 'hour'); lines.push(hintHour(q.h, q.m, v, show2)); dial.querySelector('#hh').classList.add('pulse'); }
+  } else {
+    qerr.add('min'); lines.push(hintMin(q.m, show2));
+    dial.classList.add('hint1');
+    const g = dial.querySelector(`.mn[data-i="${q.m === 0 ? 12 : q.m / 5}"]`); if (g) g.classList.add('on');
+    dial.querySelector('#mh').classList.add('pulse');
+  }
+  if (show2){
+    left[0].classList.add('guide');
+    $('#ghost').innerHTML = T(TX.ghA) + ' <b>' + (step === 0 ? q.h : (q.m === 0 ? 12 : 6)) + '</b>' + T(TX.ghC); $('#ghost').hidden = false;
+  }
+  fb.className = 'fb show no'; fb.innerHTML = (show2 ? '' : T(TX.close) + '<br>') + lines.map(T).join('<br>');
+}
+$('#opts').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) pickTwo(b); });
+$('#next1').addEventListener('click', () => { if (qi + 1 < qs.length){ qi++; loadQ(); } else finish(); });
+
 function check(){
   if (locked) return;
   const q = qs[qi], fb = $('#fb');
   if (!vh){ fb.className = 'fb show no'; fb.innerHTML = T(TX.needH); focus = 'h'; paint(); return; }
+  noteAttempt();
   const h = parseInt(vh, 10), m = vm ? parseInt(vm, 10) : 0;   /* 分空白＝0（整點可以不寫分） */
   const hOk = h === q.h, mOk = m === q.m;
   dial.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse'));
   if (hOk && mOk){
     locked = true; if (!wrong) firstTry++;
+    doneQ(q);
     pop(660);
     fb.className = 'fb show ok'; fb.innerHTML = T(TX.right + ' ') + T(timeStr(q));
     $('#ghost').hidden = true; $('#kp').classList.add('lock');
@@ -365,8 +477,10 @@ function check(){
   }
   wrong++; $('#tip').classList.add('off');
   const show2 = wrong >= 2, lines = [];
-  const kNum = Math.round(q.m / 5) % 12 || 12;   /* 分針最靠近的數字 */
+  const kNum = kNumOf(q);
   const swap = !hOk && !mOk && h === kNum && h !== q.h;
+  if (swap) qerr.add('swap');
+  else { if (!hOk) qerr.add(q.m > 0 && h === q.h % 12 + 1 ? 'plus1' : 'hour'); if (!mOk) qerr.add('min'); }
   if (swap && !show2){
     lines.push(hintSwap());
     dial.querySelector('#hh').classList.add('pulse'); dial.querySelector('#mh').classList.add('pulse');
@@ -402,7 +516,30 @@ function finish(){
   const st = $('#dStamp');
   st.hidden = !(firstTry >= 7 && LV < 3); if (!st.hidden) put('#dStamp', TX.stamp);
   put('#again', TX.again); put('#change', TX.change);
+  paintTeach();
   show('doneScr');
+}
+/* 給老師看的診斷卡（老師用，不加注音；只算這一輪，不存檔）。同一種錯 2 次以上才提醒，只錯 1 次放小字 */
+const ERR_LABEL = {swap:'長短針容易看反', plus1:'「幾點多」常多算 1 小時', hour:'「時」常看錯', min:'「分」常看錯'};
+function paintTeach(){
+  const n = qs.length, sum = rec.times.reduce((a, b) => a + b, 0);
+  const avg = rec.times.length ? (sum / rec.times.length).toFixed(1) : '－';
+  const tags = [], once = [];
+  if (LV === 1) [0, 30].forEach(m => { const c = rec.cat[m]; if (c.n >= 2 && c.ok === c.n) tags.push(['g', '✓ ' + (m === 0 ? '整點' : '半點') + '已過關']); });
+  else if (firstTry === n) tags.push(['g', '✓ 全部一次就答對']);
+  Object.keys(ERR_LABEL).forEach(k => {
+    const c = rec.err[k], label = k === 'plus1' && LV === 1 ? '半點常多算 1 小時' : ERR_LABEL[k];
+    if (c >= 2) tags.push(['w', '！' + label + '（' + c + ' 次）']);
+    else if (c === 1) once.push(label);
+  });
+  if (!tags.length && !once.length) tags.push(['g', '✓ 這一輪沒有看錯的地方']);
+  $('#dTeach').innerHTML = '<div class="lab">給老師看<button class="qm" id="tHelp" type="button" aria-label="說明">?</button></div>' +
+    '<div class="tn"><div><span>一次答對率</span><b>' + firstTry + '／' + n + '　' + Math.round(firstTry / n * 100) + '%</b></div>' +
+    '<div><span>平均每題想了</span><b>' + avg + ' 秒</b></div></div>' +
+    '<div class="tgs">' + tags.map(t => '<span class="tg ' + t[0] + '">' + esc(t[1]) + '</span>').join('') + '</div>' +
+    (once.length ? '<div class="once">只出現 1 次：' + esc(once.join('、')) + '</div>' : '');
+  $('#tHelp').addEventListener('click', () => Tour.help({title:'這三個數字怎麼來的',
+    text:'<b>一次答對率</b>：第一次作答就對的題數。<br><b>平均每題想了幾秒</b>：題目出現到第一次作答的時間，每題最多算 30 秒，開著導覽的時間不算。<br><b>標籤</b>：同一種錯出現 2 次以上才提醒，只錯 1 次顯示在下面小字。<br>只算這一輪，不會存檔，不放姓名。'}, tourOpts()));
 }
 $('#again').addEventListener('click', startRound);
 $('#change').addEventListener('click', () => show('pickScr'));
@@ -428,14 +565,20 @@ put('#quit', TX.quit);
 function tourOpts(){
   return {label: {skip: T(TX.skip), prev: T(TX.prev), next: T(TX.nxt), done: T(TX.fin), ok: T(TX.know)}};
 }
+const tourId = () => LV === 1 ? 'timeread1' : 'timeread';
 function tourSteps(){
+  if (LV === 1) return [
+    {el:'#clockWrap', titleHTML:T(TX.t1), text:T(TX.t1x), demo:clockStr(3, 30)},
+    {el:'#qcard', titleHTML:T(TX.u1), text:T(TX.u1x)},
+    {el:'#sp', titleHTML:T(TX.u3), text:T(TX.u3x), demo:clockStr(3, 30, {outer:true})}
+  ];
   return [
     {el:'#clockWrap', titleHTML:T(TX.t1), text:T(TX.t1x), demo:clockStr(4, 25)},
     {el:'#qcard', titleHTML:T(TX.t2), text:T(TX.t2x)},
     {el:'#okBtn', titleHTML:T(TX.t3), text:T(TX.t3x), demo:clockStr(4, 25, {outer:true})}
   ];
 }
-$('#tourBtn').addEventListener('click', () => Tour.run('timeread', tourSteps(), tourOpts()));
+$('#tourBtn').addEventListener('click', () => Tour.run(tourId(), tourSteps(), tourOpts()));
 
 /* ---------- 遊戲中的出口（手冊）：連按兩下才離開，3 秒沒按就恢復 ---------- */
 let quitArm = 0;
