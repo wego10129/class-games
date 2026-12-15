@@ -26,6 +26,9 @@
 - 原始檔 `notes/timedial.tpl.html`。所有給孩子看的字集中在 `TX` 物件和提示函式；`ZY` 是用腳本從那一段收字、取讀音表第一個讀音、再手動覆寫破音字（數 ㄕㄨˇ、和 ㄏㄢˋ、著 ˙ㄓㄜ、的 ˙ㄉㄜ、了 ˙ㄌㄜ、分 ㄈㄣ）產生的。「數字」放在 `WORDS`（ㄕㄨˋ）。
 - 建置同上，把檔名換成 timedial。
 
+## 時鐘糾察隊 time-check.html（字型 `TK Bpmf`）
+- 原始檔 `notes/timecheck.tpl.html`（從 timeread 範本複製改出來，做法同看鐘寫時刻）。建置：`notes/timecheck.tpl.html time-check.html`。`ZY` 要補的字很多（糾察隊熊呆藏深巡邏抓見習式員累計升冤說覺得眼睛地方告訴裡麼怎當也其卻喔它實很後我把正直確…），用 `build_zy.py` 前先用腳本比對 `TX` 裡的漢字有沒有都在 `ZY`／`WORDS`。診斷卡和「老師用」按鈕是給老師看的，不加注音。
+
 ## 看鐘寫時刻 time-read.html（字型 `TR Bpmf`）
 - 原始檔 `notes/timeread.tpl.html`，做法同撥時鐘。破音字覆寫：數 ㄕㄨˇ、和 ㄏㄢˋ、著 ˙ㄓㄜ；`WORDS` 有 數字、一次、一個、格子、數一數。
 - 建置：檔名換成 `notes/timeread.tpl.html time-read.html`。v1.1 新增字：或、第（`ZY`）。診斷卡是給老師看的，不加注音。v1.2 新增字：畫、你、角（角色放 `WORDS`）、重、用、預、設、歡、迎、來、比、最、高、紀、錄、樣、棒、近、輪、台、平、板、去、只、己、記；`hero.js` 的字由頁面傳進去（`Hero.open` 的 `L`），所以注音字都要加在頁面的 `ZY`。
