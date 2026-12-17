@@ -1,0 +1,15 @@
+# 失敗條件（failure conditions）
+
+每一條都是「什麼情況算錯」，而且有一個小檢查能自動判斷。GitHub Actions（`.github/workflows/failure-conditions.yml`）在每次推送和每個 PR 都會跑全部檢查。class-games 以**平板（iPad）**為主，所以版面檢查用平板尺寸（768×1024、1024×768、820×1180、1180×820）。
+
+- 本機執行：`npm i --no-save playwright && npx playwright install chromium && node checks/run-all.js`（Chromium 不在預設位置時設 `CHROMIUM_PATH`）。
+- 單跑一條：`node checks/FC-C1-no-bare-block-script.js`。
+- 格式：`- [通用/專案] 條件｜檢查檔案位置｜日期｜起因`。「通用」＝其他專案也用得到；「專案」＝只適用這個專案。
+- 每次修 bug 都要新增一條（見 `CLAUDE.md`）；這個 bug 已經有條件卻沒擋下，就改好那個檢查，不要重複新增。
+
+## 條件
+
+- [專案] **FC-C1** 每頁的程式不能整段包在裸的 `{ … }` 裡，要用 `(function(){ … })();` 包｜`checks/FC-C1-no-bare-block-script.js`｜2026-12-17｜PR #14：舊版 iPad（Safari 16.6.2）處理「整段程式包在 `{ }` 裡、裡面再寫 function」會出現 `ReferenceError: Can't find variable: WORDS`，乘法工廠、湊十工廠整頁停住（Safari 實機還待老師確認，見 handoff「舊版 iPad 問題追蹤」）
+- [通用] **FC-C2** 平板尺寸（768×1024、1024×768、820×1180、1180×820）每個頁面都不能出現橫向捲動｜`checks/FC-C2-tablet-no-hscroll.js`｜2026-12-17｜認識乘法 `mulpic.html` 在 iPad 上右邊數字鍵盤擠出畫面（左欄把欄位撐寬，handoff「舊版 iPad 問題追蹤」）
+- [通用] **FC-C3** 小問號（`.qm`）一載入就要是圓的（寬＝高、圓角一半），不能等到第一次點開說明才變圓｜`checks/FC-C3-help-qm-is-round.js`｜2026-12-17｜PR #9：`tour.js` 原本等第一次打開說明才放樣式，小問號一開始是方形
+- [通用] **FC-C4** 每個彈窗（首頁「ⓘ 更新紀錄」、小問號說明視窗）都要有看得到、至少 32px、在畫面內的關閉鈕，按下去要真的關掉｜`checks/FC-C4-popup-close.js`｜2026-12-17｜CLAUDE.md／handoff 規定彈跳視窗要有 ×、Esc、點外面可關；平板上沒有關閉鈕孩子會卡住（目前導覽說明的 × 是 32px、更新紀錄是 44px）
