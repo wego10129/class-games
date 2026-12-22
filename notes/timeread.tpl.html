@@ -159,7 +159,8 @@ svg{display:block}
 <section class="screen show" id="pickScr">
   <div class="top"><h1><span class="tag">🕒</span><span id="tTitle"></span></h1><a class="small" id="backCat" href="cat-time.html#read"></a></div>
   <div class="meRow" id="meRow" hidden><img id="meBig" alt=""><span class="meHi" id="meHi"></span><button class="small" id="redraw" type="button"></button></div>
-  <div class="adm" id="adm" hidden><button class="small" id="admClear" type="button">老師用：清除這台的角色和進步紀錄（連按兩下）</button></div>
+  <div class="adm" id="adm" hidden><button class="small" id="admClear" type="button">老師用：清除這台的角色和進步紀錄和時鐘朋友（連按兩下）</button></div>
+  <div id="frPick"></div>
   <p class="pick" id="tPick"></p>
   <div class="levels" id="levels"></div>
 </section>
@@ -186,6 +187,7 @@ svg{display:block}
     <h2 id="dTitle"></h2>
     <div class="big" id="dScore"></div>
     <div class="stamp" id="dStamp" hidden></div>
+    <div id="frDone"></div>
     <div class="pcard" id="dProg" hidden></div>
     <div class="tcard" id="dTeach"></div>
     <div class="row"><button class="btn go" id="again" type="button"></button><button class="btn" id="change" type="button"></button></div>
@@ -193,6 +195,7 @@ svg{display:block}
 </section>
 <script src="tour.js"></script>
 <script src="hero.js"></script>
+<script src="friends.js"></script>
 <script>
 (function(){
 const Q = new URLSearchParams(location.search);
@@ -216,7 +219,8 @@ const ZY = {
   '者':'ㄓㄜˇ', '自':'ㄗˋ', '色':'ㄙㄜˋ', '著':'˙ㄓㄜ', '藍':'ㄌㄢˊ', '要':'ㄧㄠˋ', '覽':'ㄌㄢˇ', '走':'ㄗㄡˇ',
   '跳':'ㄊㄧㄠˋ', '這':'ㄓㄜˋ', '進':'ㄐㄧㄣˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '還':'ㄏㄞˊ', '那':'ㄋㄚˋ',
   '部':'ㄅㄨˋ', '都':'ㄉㄡ', '針':'ㄓㄣ', '錯':'ㄘㄨㄛˋ', '鐘':'ㄓㄨㄥ', '長':'ㄔㄤˊ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ',
-  '關':'ㄍㄨㄢ', '畫':'ㄏㄨㄚˋ', '你':'ㄋㄧˇ', '角':'ㄐㄧㄠˇ', '重':'ㄔㄨㄥˊ', '用':'ㄩㄥˋ', '預':'ㄩˋ', '設':'ㄕㄜˋ', '歡':'ㄏㄨㄢ', '迎':'ㄧㄥˊ', '來':'ㄌㄞˊ', '比':'ㄅㄧˇ', '最':'ㄗㄨㄟˋ', '高':'ㄍㄠ', '紀':'ㄐㄧˋ', '錄':'ㄌㄨˋ', '樣':'ㄧㄤˋ', '棒':'ㄅㄤˋ', '近':'ㄐㄧㄣˋ', '輪':'ㄌㄨㄣˊ', '台':'ㄊㄞˊ', '平':'ㄆㄧㄥˊ', '板':'ㄅㄢˇ', '去':'ㄑㄩˋ', '只':'ㄓˇ', '己':'ㄐㄧˇ', '記':'ㄐㄧˋ', '或':'ㄏㄨㄛˋ', '第':'ㄉㄧˋ', '離':'ㄌㄧˊ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ'
+  '關':'ㄍㄨㄢ', '畫':'ㄏㄨㄚˋ', '你':'ㄋㄧˇ', '角':'ㄐㄧㄠˇ', '重':'ㄔㄨㄥˊ', '用':'ㄩㄥˋ', '預':'ㄩˋ', '設':'ㄕㄜˋ', '歡':'ㄏㄨㄢ', '迎':'ㄧㄥˊ', '來':'ㄌㄞˊ', '比':'ㄅㄧˇ', '最':'ㄗㄨㄟˋ', '高':'ㄍㄠ', '紀':'ㄐㄧˋ', '錄':'ㄌㄨˋ', '樣':'ㄧㄤˋ', '棒':'ㄅㄤˋ', '近':'ㄐㄧㄣˋ', '輪':'ㄌㄨㄣˊ', '台':'ㄊㄞˊ', '平':'ㄆㄧㄥˊ', '板':'ㄅㄢˇ', '去':'ㄑㄩˋ', '只':'ㄓˇ', '己':'ㄐㄧˇ', '記':'ㄐㄧˋ', '或':'ㄏㄨㄛˋ', '第':'ㄉㄧˋ', '離':'ㄌㄧˊ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ',
+  '也':'ㄧㄝˇ', '交':'ㄐㄧㄠ', '位':'ㄨㄟˋ', '友':'ㄧㄡˇ', '後':'ㄏㄡˋ', '怎':'ㄗㄣˇ', '我':'ㄨㄛˇ', '朋':'ㄆㄥˊ', '機':'ㄐㄧ', '繼':'ㄐㄧˋ', '續':'ㄒㄩˋ', '變':'ㄅㄧㄢˋ', '讓':'ㄖㄤˋ', '金':'ㄐㄧㄣ', '隨':'ㄙㄨㄟˊ', '麼':'˙ㄇㄜ', '齊':'ㄑㄧˊ',
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -345,7 +349,7 @@ const newRec = () => ({times:[], err:{swap:0, plus1:0, hour:0, min:0}, cat:{0:{n
 const kNumOf = q => Math.round(q.m / 5) % 12 || 12;   /* 分針最靠近的數字 */
 const noteAttempt = () => { if (qtFirst === null) qtFirst = Math.min(30, (Date.now() - qt0) / 1000); };
 setInterval(() => { if (window.Tour && Tour.isOpen()) qt0 = Date.now(); }, 200);   /* 導覽開著的時間不算思考時間 */
-function doneQ(q){
+function doneQ(q){ Friends.add(true);
   rec.times.push(qtFirst === null ? 0 : qtFirst);
   qerr.forEach(k => { rec.err[k]++; });
   const c = rec.cat[q.m]; if (c){ c.n++; if (!wrong) c.ok++; }
@@ -399,11 +403,11 @@ function makeQs(lv){
   else ms = shuffle(shuffle([1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19,21,22,23,24,26,27,28,29,31,32,33,34,36,37,38,39,41,42,43,44,46,47,48,49,51,52,53,54,56,57,58,59]).slice(0, 6).concat(shuffle([5,10,15,20,25,30,35,40,45,50,55]).slice(0, 2)));
   return ms.map((m, i) => ({h: hours[i], m}));
 }
-function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); if (id === 'pickScr') Friends.paint($('#frPick')); }
 const timeStr = q => q.m === 0 ? `{${q.h}} ${TX.hh}` : `{${q.h}} ${TX.hh} {${q.m}} ${TX.mm}`;
 
 function startRound(){
-  qs = makeQs(LV); qi = 0; firstTry = 0; rec = newRec();
+  qs = makeQs(LV); qi = 0; firstTry = 0; rec = newRec(); Friends.mark();
   put('#lvPill', TX.lv[LV]);
   paintMe();
   show('playScr'); loadQ();
@@ -547,6 +551,7 @@ function finish(){
   paintTeach();
   try{ paintProg(recordProg()); }catch(e){ $('#dProg').hidden = true; }
   show('doneScr');
+  Friends.finish($('#frDone'));
 }
 /* ---------- 進步紀錄（每個等級留最近 5 輪，只存數字；存在這台平板，不放姓名）---------- */
 const PKEY = 'syups.timeread.prog';
@@ -599,8 +604,8 @@ $('#tTitle').addEventListener('click', () => {
   if (tapN >= 5){ tapN = 0; $('#adm').hidden = false; }
 });
 $('#admClear').addEventListener('click', e => {
-  if (!clrArm){ e.target.textContent = '再按一次才會清除'; e.target.classList.add('armed'); clrArm = setTimeout(() => { clrArm = 0; e.target.textContent = '老師用：清除這台的角色和進步紀錄（連按兩下）'; e.target.classList.remove('armed'); }, 3000); return; }
-  Hero.clear(); try{ localStorage.removeItem(PKEY); }catch(x){} location.reload();
+  if (!clrArm){ e.target.textContent = '再按一次才會清除'; e.target.classList.add('armed'); clrArm = setTimeout(() => { clrArm = 0; e.target.textContent = '老師用：清除這台的角色和進步紀錄和時鐘朋友（連按兩下）'; e.target.classList.remove('armed'); }, 3000); return; }
+  Hero.clear(); Friends.clear(); try{ localStorage.removeItem(PKEY); }catch(x){} location.reload();
 });
 
 /* 給老師看的診斷卡（老師用，不加注音；只算這一輪，不存檔）。同一種錯 2 次以上才提醒，只錯 1 次放小字 */
@@ -677,6 +682,8 @@ disarmQuit();
 const L0 = parseInt(Q.get('level'), 10);
 disarmRedraw(); paintMe();
 const boot = () => { if (L0 >= 1 && L0 <= 3){ LV = L0; startRound(); } };
+Friends.setup({T, tour: tourOpts});
+Friends.paint($('#frPick'));
 if (!Hero.get()) openDraw(true, boot); else boot();   /* 這台平板第一次打開：先畫角色 */
 window.__ok = true;
 })();

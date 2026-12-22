@@ -121,6 +121,8 @@ svg{display:block}
     <div class="modes" role="group" aria-label="出題方式"><button class="btn mode" id="mRand" type="button" aria-pressed="true"></button><button class="btn mode" id="mSeq" type="button" aria-pressed="false"></button></div>
     <div class="modes" id="nums" role="group" aria-label="題數"><span id="tNum"></span></div>
   </div>
+  <div class="adm" id="adm" hidden><button class="small" id="admClear" type="button">老師用：清除這台的時鐘朋友（連按兩下）</button></div>
+  <div id="frPick"></div>
   <div class="levels" id="levels"></div>
 </section>
 
@@ -146,11 +148,13 @@ svg{display:block}
     <h2 id="dTitle"></h2>
     <div class="big" id="dScore"></div>
     <div class="stamp" id="dStamp" hidden></div>
+    <div id="frDone"></div>
     <div class="row"><button class="btn go" id="again" type="button"></button><button class="btn" id="change" type="button"></button></div>
   </div>
 </section>
 
 <script src="tour.js"></script>
+<script src="friends.js"></script>
 <script>
 (function(){
 const Q = new URLSearchParams(location.search);
@@ -175,6 +179,7 @@ const ZY = {
   '訴':'ㄙㄨˋ', '起':'ㄑㄧˇ', '跟':'ㄍㄣ', '這':'ㄓㄜˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '部':'ㄅㄨˋ',
   '都':'ㄉㄡ', '針':'ㄓㄣ', '錯':'ㄘㄨㄛˋ', '鐘':'ㄓㄨㄥ', '長':'ㄔㄤˊ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ', '關':'ㄍㄨㄢ',
   '離':'ㄌㄧˊ', '隨':'ㄙㄨㄟˊ', '機':'ㄐㄧ', '照':'ㄓㄠˋ', '順':'ㄕㄨㄣˋ', '序':'ㄒㄩˋ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ',
+  '也':'ㄧㄝˇ', '交':'ㄐㄧㄠ', '位':'ㄨㄟˋ', '友':'ㄧㄡˇ', '後':'ㄏㄡˋ', '怎':'ㄗㄣˇ', '我':'ㄨㄛˇ', '改':'ㄍㄞˇ', '有':'ㄧㄡˇ', '朋':'ㄆㄥˊ', '繼':'ㄐㄧˋ', '續':'ㄒㄩˋ', '變':'ㄅㄧㄢˋ', '讓':'ㄖㄤˋ', '金':'ㄐㄧㄣ', '麼':'˙ㄇㄜ', '齊':'ㄑㄧˊ',
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -357,10 +362,10 @@ function makeQs(lv){
   else ms = shuffle(shuffle([1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19,21,22,23,24,26,27,28,29,31,32,33,34,36,37,38,39,41,42,43,44,46,47,48,49,51,52,53,54,56,57,58,59]).slice(0, 6).concat(shuffle([5,10,15,20,25,30,35,40,45,50,55]).slice(0, 2)));
   return ms.slice(0, N).map((m, i) => ({h: hours[i], m}));
 }
-function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); if (id === 'pickScr') Friends.paint($('#frPick')); }
 
 function startRound(){
-  qs = makeQs(LV); qi = 0; firstTry = 0; tot = 0;
+  qs = makeQs(LV); qi = 0; firstTry = 0; tot = 0; Friends.mark();
   put('#lvPill', TX.lv[LV] + (SEQ ? '・' + TX.seqTag : ''));
   show('playScr'); loadQ();
   Tour.auto('timedial', tourSteps(), tourOpts());
@@ -396,6 +401,7 @@ $('#okBtn').addEventListener('click', () => {
   const fb = $('#fb');
   if (tot === target){
     locked = true; if (!wrong) firstTry++;
+    Friends.add(!SEQ);
     pop(660);
     fb.className = 'fb show ok'; fb.innerHTML = T(TX.right);
     $('#okBtn').hidden = true;
@@ -415,10 +421,11 @@ function finish(){
   put('#dTitle', TX.done);
   put('#dScore', `${TX.first} {${firstTry}} ${TX.ti}`);
   const st = $('#dStamp');
-  /* 6 題以上、最多錯 1 題才建議升級；3、4 題太少，不建議 */
-  st.hidden = !(qs.length >= 6 && firstTry >= qs.length - 1 && LV < 3); if (!st.hidden) put('#dStamp', TX.stamp);
+  /* 只看隨機出題（照順序可能是抓規律）；6 題以上、最多錯 1 題才建議升級；3、4 題太少，不建議 */
+  st.hidden = !(!SEQ && qs.length >= 6 && firstTry >= qs.length - 1 && LV < 3); if (!st.hidden) put('#dStamp', TX.stamp);
   put('#again', TX.again); put('#change', TX.change);
   show('doneScr');
+  Friends.finish($('#frDone'));
 }
 $('#again').addEventListener('click', startRound);
 $('#change').addEventListener('click', () => show('pickScr'));
@@ -474,6 +481,19 @@ $('#quit').addEventListener('click', () => {
   disarmQuit(); show('pickScr');
 });
 disarmQuit();
+
+/* 時鐘朋友（friends.js）；老師用：連點標題 5 下才出現「清除」，連按兩下才清 */
+Friends.setup({T, tour: tourOpts});
+Friends.paint($('#frPick'));
+let tapN = 0, tapT = 0, clrArm = 0;
+$('#tTitle').addEventListener('click', () => {
+  tapN++; clearTimeout(tapT); tapT = setTimeout(() => { tapN = 0; }, 2500);
+  if (tapN >= 5){ tapN = 0; $('#adm').hidden = false; }
+});
+$('#admClear').addEventListener('click', e => {
+  if (!clrArm){ e.target.textContent = '再按一次才會清除'; e.target.classList.add('armed'); clrArm = setTimeout(() => { clrArm = 0; e.target.textContent = '老師用：清除這台的時鐘朋友（連按兩下）'; e.target.classList.remove('armed'); }, 3000); return; }
+  Friends.clear(); location.reload();
+});
 
 /* 網址 ?level=1～3：直接開始那一級；加 &order=seq 就是照順序撥，&n=4 指定題數（老師給學生的連結用） */
 const L0 = parseInt(Q.get('level'), 10);
