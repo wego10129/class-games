@@ -7,10 +7,10 @@
 <title>撥時鐘｜課堂遊戲</title>
 <style>
 /*
-撥時鐘 v1.1（2026-12-22）：二年級「時間」單元練習。給時刻，孩子拖拉分針（或時針）把鐘撥好，時針和分針連動。
+撥時鐘 v1.2（2026-12-22）：二年級「時間」單元練習。給時刻，孩子拖拉分針（或時針）把鐘撥好，時針和分針連動。
 等級：1 新手（整點、半點）／2 勇者（5 分）／3 大師（1 分）。每輪 3／4／6／8 題（預設 8，網址 ?n=4）。
 鐘面外圈的分數字（5、10、15…）平常不顯示，答錯才出現當提示。
-出題方式：隨機（預設）／照順序撥（網址 ?order=seq）。照順序的起點隨機：新手先整點再半點（各一半，3 題是 2 整點＋1 半點；同一個起點），勇者每題多 5 分，大師每題多 1 分。
+出題方式：隨機（預設）／照順序撥（網址 ?order=seq）。照順序的起點隨機：新手每題多 30 分（4:00→4:30→5:00，起點是整點），勇者每題多 5 分，大師每題多 1 分。
 原始檔 notes/timedial.tpl.html，建置見 notes/zhuyin.md（把檔名換成 timedial）。
 */
 /* 注音：Bpmf Zihi Kai Std（ButTaiwan bpmfvs 規格，SIL OFL 1.1），只保留這一頁用到的字 */
@@ -344,12 +344,8 @@ dial.addEventListener('pointercancel', endDrag);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* 照順序撥：起點隨機，之後依序往下 */
 function makeSeqQs(lv){
-  if (lv === 1){
-    const h0 = Math.floor(Math.random() * 12);
-    const run = (k, m) => Array.from({length: k}, (_, i) => ({h: (h0 + i) % 12 + 1, m}));
-    return run(Math.ceil(N / 2), 0).concat(run(Math.floor(N / 2), 30));
-  }
-  const s = STEP[lv], t0 = Math.floor(Math.random() * (720 / s)) * s;
+  /* 新手每題多 30 分（4:00→4:30→5:00），起點是隨機的整點；勇者每題多 5 分、大師多 1 分，起點隨機 */
+  const s = lv === 1 ? 30 : STEP[lv], t0 = Math.floor(Math.random() * (720 / (lv === 1 ? 60 : s))) * (lv === 1 ? 60 : s);
   return Array.from({length: N}, (_, i) => { const t = (t0 + i * s) % 720; return {h: Math.floor(t / 60) || 12, m: t % 60}; });
 }
 function makeQs(lv){
