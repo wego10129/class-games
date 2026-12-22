@@ -1,0 +1,8 @@
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: for f in tests/*.js; do node "$f" || exit 1; done
