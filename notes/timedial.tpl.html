@@ -7,9 +7,10 @@
 <title>撥時鐘｜課堂遊戲</title>
 <style>
 /*
-撥時鐘 v1.0（2026-12-07）：二年級「時間」單元練習。給時刻，孩子拖拉分針（或時針）把鐘撥好，時針和分針連動。
-等級：1 新手（整點、半點）／2 勇者（5 分）／3 大師（1 分）。每輪 8 題。
+撥時鐘 v1.1（2026-12-22）：二年級「時間」單元練習。給時刻，孩子拖拉分針（或時針）把鐘撥好，時針和分針連動。
+等級：1 新手（整點、半點）／2 勇者（5 分）／3 大師（1 分）。每輪 3／4／6／8 題（預設 8，網址 ?n=4）。
 鐘面外圈的分數字（5、10、15…）平常不顯示，答錯才出現當提示。
+出題方式：隨機（預設）／照順序撥（網址 ?order=seq）。照順序的起點隨機：新手先整點再半點（各一半，3 題是 2 整點＋1 半點；同一個起點），勇者每題多 5 分，大師每題多 1 分。
 原始檔 notes/timedial.tpl.html，建置見 notes/zhuyin.md（把檔名換成 timedial）。
 */
 /* 注音：Bpmf Zihi Kai Std（ButTaiwan bpmfvs 規格，SIL OFL 1.1），只保留這一頁用到的字 */
@@ -42,6 +43,12 @@ svg{display:block}
 /* 選難度 */
 .pick{font-size:clamp(22px,3.6vmin,30px);margin:6px 0 0}
 .levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-content:start}
+.opts{display:flex;gap:12px 28px;flex-wrap:wrap;align-items:center}
+.modes{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.num{min-width:64px;padding:8px 12px}
+#tNum{font-size:clamp(20px,3.6vmin,28px)}
+.btn[aria-pressed="true"]{background:var(--hl)}
+.mode[aria-pressed="true"]::before{content:'✓'}
 .lvl{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);padding:14px 12px;font:inherit;cursor:pointer}
 .lvl:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
 .lvl .mini{width:min(150px,26vmin)}
@@ -110,6 +117,10 @@ svg{display:block}
 <section class="screen show" id="pickScr">
   <div class="top"><h1><span class="tag">🕒</span><span id="tTitle"></span></h1><a class="small" id="backCat" href="cat-time.html#dial"></a></div>
   <p class="pick" id="tPick"></p>
+  <div class="opts">
+    <div class="modes" role="group" aria-label="出題方式"><button class="btn mode" id="mRand" type="button" aria-pressed="true"></button><button class="btn mode" id="mSeq" type="button" aria-pressed="false"></button></div>
+    <div class="modes" id="nums" role="group" aria-label="題數"><span id="tNum"></span></div>
+  </div>
   <div class="levels" id="levels"></div>
 </section>
 
@@ -146,7 +157,7 @@ const Q = new URLSearchParams(location.search);
 
 /* ---------- 注音（同 mulpic.html、mulmake.html 的做法）---------- */
 const WORDS = {
-  '數字':'ㄕㄨˋ ㄗˋ', '一次':'ㄧˊ ㄘˋ', '一個':'ㄧˊ ˙ㄍㄜ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ'
+  '數字':'ㄕㄨˋ ㄗˋ', '一次':'ㄧˊ ㄘˋ', '一個':'ㄧˊ ˙ㄍㄜ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ', '題數':'ㄊㄧˊ ㄕㄨˋ'
 };
 const ZY = {
   '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '之':'ㄓ', '了':'˙ㄌㄜ', '以':'ㄧˇ', '你':'ㄋㄧˇ',
@@ -163,7 +174,7 @@ const ZY = {
   '者':'ㄓㄜˇ', '色':'ㄙㄜˋ', '著':'˙ㄓㄜ', '藍':'ㄌㄢˊ', '虛':'ㄒㄩ', '裡':'ㄌㄧˇ', '要':'ㄧㄠˋ', '覽':'ㄌㄢˇ',
   '訴':'ㄙㄨˋ', '起':'ㄑㄧˇ', '跟':'ㄍㄣ', '這':'ㄓㄜˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '部':'ㄅㄨˋ',
   '都':'ㄉㄡ', '針':'ㄓㄣ', '錯':'ㄘㄨㄛˋ', '鐘':'ㄓㄨㄥ', '長':'ㄔㄤˊ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ', '關':'ㄍㄨㄢ',
-  '離':'ㄌㄧˊ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ',
+  '離':'ㄌㄧˊ', '隨':'ㄙㄨㄟˊ', '機':'ㄐㄧ', '照':'ㄓㄠˋ', '順':'ㄕㄨㄣˋ', '序':'ㄒㄩˋ', '難':'ㄋㄢˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '題':'ㄊㄧˊ', '點':'ㄉㄧㄢˇ',
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -194,12 +205,12 @@ const put = (sel, s) => { $(sel).innerHTML = T(s); };
 
 /* ---------- 所有給孩子看的字都放這裡（建置時照這裡收注音字）---------- */
 const TX = {
-  title:'撥時鐘', pick:'選一個難度', back:'← 回到上一頁',
+  title:'撥時鐘', rand:'隨機出題', seq:'照順序撥', seqTag:'照順序', num:'題數', pick:'選一個難度', back:'← 回到上一頁',
   lv:['', '新手', '勇者', '大師'],
   d1:'整點、半點', d1b:'答錯了，會告訴你分針要指哪裡',
   d2:'5 分、10 分、15 分…', d2b:'答錯了，鐘面才出現分的數字',
   d3:'幾時幾分都可以', d3b:'答錯了，鐘面才出現分的數字',
-  cnt:'共 {8} 題', q1:'把鐘撥到', hh:'時', mm:'分',
+  cnt:'共', q1:'把鐘撥到', hh:'時', mm:'分',
   tipA:'拖拉', tipB:'藍色長針', tipC:'，', tipD:'紅色短針', tipE:'會跟著動',
   ok:'撥好了', next:'下一題', see:'看結果', right:'答對了！', close:'再想一想！',
   ghost:'虛線是答案，撥過去看看', quit:'← 回到關卡選單', quit2:'再按一次離開（這一局不算）', tourBtn:'導覽',
@@ -272,7 +283,7 @@ const dial = $('#dial');
 
 /* ---------- 狀態 ---------- */
 const STEP = {1:5, 2:5, 3:1};
-let LV = 1, qs = [], qi = 0, tot = 0, wrong = 0, firstTry = 0, locked = false;
+let SEQ = false, N = 8, LV = 1, qs = [], qi = 0, tot = 0, wrong = 0, firstTry = 0, locked = false;
 const MH = 128, HH = 86;
 const sh = n => Math.floor(n);
 function readH(){ return Math.floor(tot / 60) % 12 || 12; }
@@ -331,19 +342,30 @@ dial.addEventListener('pointercancel', endDrag);
 
 /* ---------- 出題 ---------- */
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* 照順序撥：起點隨機，之後依序往下 */
+function makeSeqQs(lv){
+  if (lv === 1){
+    const h0 = Math.floor(Math.random() * 12);
+    const run = (k, m) => Array.from({length: k}, (_, i) => ({h: (h0 + i) % 12 + 1, m}));
+    return run(Math.ceil(N / 2), 0).concat(run(Math.floor(N / 2), 30));
+  }
+  const s = STEP[lv], t0 = Math.floor(Math.random() * (720 / s)) * s;
+  return Array.from({length: N}, (_, i) => { const t = (t0 + i * s) % 720; return {h: Math.floor(t / 60) || 12, m: t % 60}; });
+}
 function makeQs(lv){
+  if (SEQ) return makeSeqQs(lv);
   const hours = shuffle([1,2,3,4,5,6,7,8,9,10,11,12]);
   let ms;
-  if (lv === 1) ms = shuffle([0,0,0,0,30,30,30,30]);
+  if (lv === 1) ms = shuffle(Array.from({length: N}, (_, i) => i < Math.ceil(N / 2) ? 0 : 30));
   else if (lv === 2) ms = shuffle(shuffle([5,10,15,20,25,30,35,40,45,50,55]).slice(0, 7).concat([0]));
   else ms = shuffle(shuffle([1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19,21,22,23,24,26,27,28,29,31,32,33,34,36,37,38,39,41,42,43,44,46,47,48,49,51,52,53,54,56,57,58,59]).slice(0, 6).concat(shuffle([5,10,15,20,25,30,35,40,45,50,55]).slice(0, 2)));
-  return ms.map((m, i) => ({h: hours[i], m}));
+  return ms.slice(0, N).map((m, i) => ({h: hours[i], m}));
 }
 function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
 
 function startRound(){
   qs = makeQs(LV); qi = 0; firstTry = 0; tot = 0;
-  put('#lvPill', TX.lv[LV]);
+  put('#lvPill', TX.lv[LV] + (SEQ ? '・' + TX.seqTag : ''));
   show('playScr'); loadQ();
   Tour.auto('timedial', tourSteps(), tourOpts());
 }
@@ -397,7 +419,8 @@ function finish(){
   put('#dTitle', TX.done);
   put('#dScore', `${TX.first} {${firstTry}} ${TX.ti}`);
   const st = $('#dStamp');
-  st.hidden = !(firstTry >= 7 && LV < 3); if (!st.hidden) put('#dStamp', TX.stamp);
+  /* 6 題以上、最多錯 1 題才建議升級；3、4 題太少，不建議 */
+  st.hidden = !(qs.length >= 6 && firstTry >= qs.length - 1 && LV < 3); if (!st.hidden) put('#dStamp', TX.stamp);
   put('#again', TX.again); put('#change', TX.change);
   show('doneScr');
 }
@@ -409,7 +432,7 @@ const DEMO_T = [null, [3, 0], [4, 25], [9, 47]];
 $('#levels').innerHTML = [1, 2, 3].map(i =>
   `<button class="lvl" data-lv="${i}" type="button">${clockStr(DEMO_T[i][0], DEMO_T[i][1])}<span><h2 data-t="lv${i}"></h2><p data-t="d${i}"></p><p data-t="d${i}b"></p><p class="cnt" data-t="cnt"></p></span></button>`).join('');
 document.querySelectorAll('#levels [data-t]').forEach(e => {
-  const k = e.dataset.t; e.innerHTML = T(k.indexOf('lv') === 0 ? TX.lv[+k.slice(2)] : TX[k]);
+  const k = e.dataset.t; e.innerHTML = T(k.indexOf('lv') === 0 ? TX.lv[+k.slice(2)] : TX[k]);  /* 題數那行由 setN 改寫 */
 });
 $('#levels').addEventListener('click', e => {
   const b = e.target.closest('.lvl'); if (!b) return;
@@ -418,6 +441,21 @@ $('#levels').addEventListener('click', e => {
 put('#tTitle', TX.title); put('#tTitle2', TX.title); put('#tPick', TX.pick); put('#backCat', TX.back);
 put('#okBtn', TX.ok); put('#tourBtn', TX.tourBtn); $('#tip').innerHTML = T(TX.tipA) + '<b class="b">' + T(TX.tipB) + '</b>' + T(TX.tipC) + '<b class="r">' + T(TX.tipD) + '</b>' + T(TX.tipE);
 put('#quit', TX.quit);
+put('#mRand', TX.rand); put('#mSeq', TX.seq);
+function setSeq(on){ SEQ = on; $('#mRand').setAttribute('aria-pressed', String(!on)); $('#mSeq').setAttribute('aria-pressed', String(on)); }
+$('#mRand').addEventListener('click', () => setSeq(false));
+$('#mSeq').addEventListener('click', () => setSeq(true));
+setSeq(Q.get('order') === 'seq');
+const NUMS = [3, 4, 6, 8];
+put('#tNum', TX.num);
+$('#nums').insertAdjacentHTML('beforeend', NUMS.map(n => `<button class="btn num" type="button" data-n="${n}">${n}</button>`).join(''));
+function setN(n){
+  N = n;
+  document.querySelectorAll('.num').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === n)));
+  document.querySelectorAll('.lvl .cnt').forEach(e => { e.innerHTML = T(`${TX.cnt} {${n}} ${TX.ti}`); });
+}
+$('#nums').addEventListener('click', e => { const b = e.target.closest('.num'); if (b) setN(+b.dataset.n); });
+setN(NUMS.indexOf(+Q.get('n')) >= 0 ? +Q.get('n') : 8);
 
 /* ---------- 導覽（第一次進到作答畫面才播，tour.seen 的 timedial）---------- */
 function tourOpts(){
@@ -441,7 +479,7 @@ $('#quit').addEventListener('click', () => {
 });
 disarmQuit();
 
-/* 網址 ?level=1～3：直接開始那一級（老師給學生的連結用） */
+/* 網址 ?level=1～3：直接開始那一級；加 &order=seq 就是照順序撥，&n=4 指定題數（老師給學生的連結用） */
 const L0 = parseInt(Q.get('level'), 10);
 if (L0 >= 1 && L0 <= 3){ LV = L0; startRound(); }
 window.__ok = true;
