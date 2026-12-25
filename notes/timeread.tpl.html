@@ -204,7 +204,7 @@ const WORDS = {
   '數字':'ㄕㄨˋ ㄗˋ', '一次':'ㄧˊ ㄘˋ', '挑戰':'ㄊㄧㄠˇ ㄓㄢˋ', '數一數':'ㄕㄨˇ ㄧˋ ㄕㄨˇ', '一個':'ㄧˊ ˙ㄍㄜ', '格子':'ㄍㄜˊ ˙ㄗ', '角色':'ㄐㄩㄝˊ ㄙㄜˋ'
 };
 const ZY = {
-  '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '中':'ㄓㄨㄥ', '之':'ㄓ', '了':'˙ㄌㄜ', '以':'ㄧˇ',
+  '隻':'ㄓ',  '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '中':'ㄓㄨㄥ', '之':'ㄓ', '了':'˙ㄌㄜ', '以':'ㄧˇ',
   '例':'ㄌㄧˋ', '個':'ㄍㄜˋ', '先':'ㄒㄧㄢ', '全':'ㄑㄩㄢˊ', '兩':'ㄌㄧㄤˇ', '共':'ㄍㄨㄥˋ', '再':'ㄗㄞˋ', '出':'ㄔㄨ',
   '分':'ㄈㄣ', '到':'ㄉㄠˋ', '刻':'ㄎㄜˋ', '剛':'ㄍㄤ', '勇':'ㄩㄥˇ', '動':'ㄉㄨㄥˋ', '半':'ㄅㄢˋ', '卡':'ㄎㄚˇ',
   '反':'ㄈㄢˇ', '可':'ㄎㄜˇ', '和':'ㄏㄢˋ', '哪':'ㄋㄚˇ', '單':'ㄉㄢ', '嗎':'˙ㄇㄚ', '回':'ㄏㄨㄟˊ', '在':'ㄗㄞˋ',
@@ -270,8 +270,8 @@ const TX = {
   sq1:'紅色短針，指到（或剛走過）哪一個數字？', sq2:'藍色長針，指到的是幾分？',
   s1:'{1} 看短針', s2:'{2} 看長針', o12:'整點', o6:'半點', ghC:'，照著按', hm0:'藍色長針指到 {12}，是整點，就是 {0} 分',
   u1:'先看短針，再看長針', u1x:'先選短針指到的數字，再選長針指到的是幾分；選對了，答案會自動寫在上面的格子',
-  hTitle:'畫一個你的角色', hDone:'畫好了', hErase:'擦掉重畫', hDef:'先用預設角色', hBack:'不畫了，回去',
-  hi:'歡迎回來！', redraw:'重畫角色', redraw2:'再按一次重畫',
+  pickT:'選一隻你的角色', own:'我要自己畫', hTitle:'畫一個你的角色', hDone:'畫好了', hErase:'擦掉重畫', hDef:'← 回去選角色', hBack:'不換了，回去',
+  hi:'歡迎回來！', redraw:'換角色',
   pFirst:'第一次紀錄，下次再來比一比！', pUp:'比上次多對 {N} 題！', pUpBest:'比上次多對 {N} 題，是最高紀錄！',
   pSame:'和你的最高紀錄一樣棒！', pBest:'你的最高紀錄是 {N} 題，再挑戰看看！',
   pLab:'最近 {5} 輪（一次就對的題數）', pHelpT:'只和自己比', pHelpX:'只和自己的紀錄比，只記在這台平板上。',
@@ -589,14 +589,10 @@ function paintMe(){
   if (me){ $('#meBig').src = me; $('#meSm').src = me; }
 }
 function openDraw(first, cb){
-  Hero.open({title:T(TX.hTitle), done:T(TX.hDone), erase:T(TX.hErase), def:T(TX.hDef), cancel: first ? '' : T(TX.hBack)}, () => { paintMe(); if (cb) cb(); });
+  Hero.open({pick:T(TX.pickT), own:T(TX.own), title:T(TX.hTitle), done:T(TX.hDone), erase:T(TX.hErase), def:T(TX.hDef), cancel: first ? '' : T(TX.hBack)}, () => { paintMe(); if (cb) cb(); });
 }
-let reArm = 0;
-function disarmRedraw(){ clearTimeout(reArm); reArm = 0; put('#redraw', TX.redraw); $('#redraw').classList.remove('armed'); }
-$('#redraw').addEventListener('click', () => {
-  if (!reArm){ put('#redraw', TX.redraw2); $('#redraw').classList.add('armed'); reArm = setTimeout(disarmRedraw, 3000); return; }
-  disarmRedraw(); openDraw(false);
-});
+put('#redraw', TX.redraw);
+$('#redraw').addEventListener('click', () => openDraw(false));
 /* 老師用：連點標題 5 下才出現「清除」，連按兩下才清（手冊）；一次清掉角色和進步紀錄 */
 let tapN = 0, tapT = 0, clrArm = 0;
 $('#tTitle').addEventListener('click', () => {
@@ -680,7 +676,7 @@ disarmQuit();
 
 /* 網址 ?level=1～3：直接開始那一級（老師給學生的連結用） */
 const L0 = parseInt(Q.get('level'), 10);
-disarmRedraw(); paintMe();
+paintMe();
 const boot = () => { if (L0 >= 1 && L0 <= 3){ LV = L0; startRound(); } };
 Friends.setup({T, tour: tourOpts});
 Friends.paint($('#frPick'));

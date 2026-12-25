@@ -29,8 +29,17 @@ R(2, 9).forEach(function (n) { add('乘法運動會 ' + n, {page: 'mul-race.html
   step: function (i) { if (!peek('running')) return 0; const a = peek('N * (qi + 1)') + (i < 9 && peek('qi') === 0 && !peek('wrongQ') ? 1 : 0); String(a).split('').forEach(function (d) { tap('.key[data-d="' + d + '"]'); }); tap('#okBtn'); return [peek('qi'), i]; },
   done: 'document.querySelector("#doneScr").classList.contains("show")'}); });
 
+/* 慢慢跑（無壓力模式）：第一題先答錯一次；第三題先休息再接著跑 */
+R(2, 9).forEach(function (n) { add('乘法運動會 慢慢跑 ' + n, {page: 'mul-race.html?mode=relax', key: 'syups.mulrace.v1', ms: 500, max: 60,
+  setup: ["tap('.trk[data-n=\"" + n + "\"]')", "tap('#goBtn')"],
+  step: function (i) { if (!peek('running')) { tap('#resume'); return i; }
+    if (peek('qi') === 2 && !window.__rested) { window.__rested = 1; tap('#restBtn'); return i; }
+    const a = peek('N * (qi + 1)') + (peek('qi') === 0 && !peek('wrongQ') ? 1 : 0); String(a).split('').forEach(function (d) { tap('.key[data-d="' + d + '"]'); }); tap('#okBtn'); return [peek('qi'), i]; },
+  done: 'document.querySelector("#doneScr").classList.contains("show")',
+  after: '/秒|最快/.test(document.querySelector("#doneScr").textContent) ? "慢慢跑的結果不能出現秒數、最快" : ""'}); });
+
 /* 工廠：湊十 5 級、乘法 5 級、除法 5 級，收集到全部卡片 */
-const draw = ["tap('#goStart')", "(peek('finishDraw()'), 1)"];
+const draw = ["tap('#goStart')"];   // 選角色由 play.js 的 clear 自動選第一隻
 R(1, 5).forEach(function (lv) {
   add('湊十工廠 第' + lv + '級', {page: 'make10.html?level=' + lv, setup: draw, ms: 700, max: 260, done: 'document.querySelector("#doneBox").classList.contains("show")',
     step: function (n) { const ph = peek('phase'), c = peek('cur');

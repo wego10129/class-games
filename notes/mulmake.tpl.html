@@ -58,6 +58,10 @@ svg{display:block}
 #draw .quit{position:absolute;top:14px;left:16px}
 .backlink{position:absolute;top:14px;left:16px;font-size:18px;font-weight:800;color:var(--ink);text-decoration:none;
   border:3px solid var(--ink);border-radius:var(--wob2);background:#fff;padding:8px 14px}
+.me0{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:clamp(20px,3.4vmin,28px)}
+.me0[hidden]{display:none}
+.me0 img{width:clamp(72px,13vmin,110px);height:clamp(72px,13vmin,110px);border:3px solid var(--ink);border-radius:50%;background:#fff;object-fit:contain;padding:4px}
+.lnk{font:inherit;color:inherit;background:none;border:0;text-decoration:underline;min-height:48px;padding:0 8px;cursor:pointer}
 .title{font-size:clamp(34px,7vmin,58px);margin:0;letter-spacing:.04em;font-weight:400}
 .hero{width:min(58vmin,400px)}
 .draw-head{font-size:clamp(28px,5vmin,40px)}
@@ -202,6 +206,7 @@ svg{display:block}
   </svg>
   <h1 class="title" id="titleTx"></h1>
   <div class="badge" id="lvStart"></div>
+  <div class="me0" id="me0" hidden></div>
   <button class="btn" id="goStart">
     <svg viewBox="0 0 48 48"><path d="M16 10 L38 24 L16 38 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg><span id="startTx"></span>
   </button>
@@ -269,6 +274,8 @@ svg{display:block}
 </div>
 
 <script src="factory-demo.js"></script>
+<script src="hero.js"></script>
+<script src="factory-save.js"></script>
 <script>
 (function(){
 /* ---------- 設定：網址參數（老師用 mulmake-qr.html 產生 QR Code）----------
@@ -294,6 +301,7 @@ const WORDS = {
   '蓋子':'ㄍㄞˋ ˙ㄗ', '自動':'ㄗˋ ㄉㄨㄥˋ', '格子':'ㄍㄜˊ ˙ㄗ',
 };
 const ZY = {
+  '接':'ㄐㄧㄝ','著':'˙ㄓㄜ','換':'ㄏㄨㄢˋ','隻':'ㄓ','已':'ㄧˇ','經':'ㄐㄧㄥ','重':'ㄔㄨㄥˊ','新':'ㄒㄧㄣ','回':'ㄏㄨㄟˊ','去':'ㄑㄩˋ','自':'ㄗˋ',
   '時':'ㄕˊ','間':'ㄐㄧㄢ','到':'ㄉㄠˋ',
   '我':'ㄨㄛˇ','的':'˙ㄉㄜ','工':'ㄍㄨㄥ','廠':'ㄔㄤˇ','開':'ㄎㄞ','始':'ㄕˇ','第':'ㄉㄧˋ','級':'ㄐㄧˊ','畫':'ㄏㄨㄚˋ','一':'ㄧ',
   '個':'ㄍㄜˋ','你':'ㄋㄧˇ','好':'ㄏㄠˇ','了':'˙ㄌㄜ','選':'ㄒㄩㄢˇ','張':'ㄓㄤ','卡':'ㄎㄚˇ','再':'ㄗㄞˋ','有':'ㄧㄡˇ','幾':'ㄐㄧˇ',
@@ -333,7 +341,7 @@ const $ = s => document.querySelector(s);
 const put = (sel, s) => { $(sel).innerHTML = T(s); };
 put('#titleTx', '我的乘法工廠'); put('#startTx', '開始'); put('#drawTx', '畫一個你的角色'); put('#doneTx', '畫好了');
 put('#lvStart', `第{${LV}}級`); put('#lvPlay', `第{${LV}}級`);
-put('#again', '再玩一次'); put('#playAgain', '再玩一次'); put('#redraw', '重畫角色'); put('#doneTitle', '全部都收集好了！');
+put('#again', '再玩一次'); put('#playAgain', '再玩一次'); put('#redraw', '換角色'); put('#doneTitle', '全部都收集好了！');
 put('#stamp', '可以挑戰下一級了！拿給老師看');
 
 let actx = null;
@@ -431,10 +439,10 @@ function defaultChar(){
 }
 function finishDraw(){
   stopDrawTimer();
-  charURL = strokes ? exportChar() : defaultChar();
-  $('#meImg').src = charURL; $('#bigMe').src = charURL;
-  startRound();
+  use(strokes ? exportChar() : defaultChar()); if (!DEMO) Hero.set(charURL);
+  startRound(kit.saved());
 }
+function use(url){ charURL = url; $('#meImg').src = url; $('#bigMe').src = url; }
 function goDraw(){
   show('draw'); setupPad(); cv.style.pointerEvents = '';
   clock.classList.remove('ring'); $('#clkMouth').setAttribute('d', 'M27 41 Q32 46 37 41');
@@ -557,8 +565,8 @@ function clearAll(){
   groups.innerHTML = ''; pic.classList.remove('happy'); lid.classList.remove('show'); count.classList.remove('show');
   eq.classList.remove('show'); pad.classList.remove('show');
 }
-function startRound(){
-  stopTimers(); collected = new Set(); cur = null; phase = 'pick'; misses = 0; tab = TABLES[0];
+function startRound(old){               /* old＝上次收集到一半的紀錄 */
+  stopTimers(); collected = new Set(old ? old.c : []); cur = null; phase = 'pick'; misses = old ? old.m : 0; tab = TABLES.find(t => MULTS.some(m => !collected.has(key(t,m)))) || TABLES[0];
   renderTabs(); renderBook(); clearAll(); $('#again').style.display = 'none';
   show('play'); say('選一張數字卡');
 }
@@ -634,7 +642,7 @@ function win(){
   $('#b2').textContent = p; $('#b2').classList.add('ok'); eq.querySelectorAll('.box').forEach(x => x.classList.remove('active'));
   lid.classList.remove('show'); showAllTot(); pic.classList.add('happy'); pop(880); later(() => pop(1100), 140);
   say(`對了！{${a}}乘{${b}}等於{${p}}`);
-  collected.add(key(a,b));
+  collected.add(key(a,b)); kit.keep(collected.size === total() ? null : [...collected], misses);
   const card = book.querySelector(`.card[data-b="${b}"]`);
   card.classList.remove('now'); card.classList.add('got'); card.disabled = true;
   later(() => {
@@ -662,17 +670,18 @@ $('#closeDone').addEventListener('click', closeDone);
 $('#doneBox').addEventListener('click', e => { if (e.target.id === 'doneBox') closeDone(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#doneBox').classList.contains('show')) closeDone(); });
 $('#playAgain').addEventListener('click', () => { $('#doneBox').classList.remove('show'); startRound(); });
-$('#again').addEventListener('click', startRound);
-$('#redraw').addEventListener('click', () => { $('#doneBox').classList.remove('show'); stopTimers(); goDraw(); });
-$('#goStart').addEventListener('click', () => { pop(600); goDraw(); });
+$('#again').addEventListener('click', () => startRound());
+$('#redraw').addEventListener('click', () => { $('#doneBox').classList.remove('show'); stopTimers(); kit.pick(); });
+const kit = FactoryKit({id: 'mul|' + LV + '|' + TABLES + '|' + MLO + '-' + MHI, DEMO, T, use, start: startRound, draw: goDraw});
+$('#goStart').addEventListener('click', () => { pop(600); kit.go(); });
 /* 遊戲中的出口（手冊：學生要有出口）：連按兩下才離開，第一下變成「再按一次離開」，3 秒沒按就恢復；
-   離開回到開始畫面（角色和收集到的卡片不保留） */
+   離開回到開始畫面；角色和收集到的卡片會留著，下次「接著玩」（factory-save.js） */
 let quitArm = 0;
 const quitBtns = ['#quitDraw', '#quitPlay'];
 function disarmQuit(){ clearTimeout(quitArm); quitArm = 0; quitBtns.forEach(q => { put(q, '← 離開'); $(q).classList.remove('armed'); }); }
 quitBtns.forEach(q => $(q).addEventListener('click', () => {
   if (!quitArm){ quitBtns.forEach(x => { put(x, '再按一次離開'); $(x).classList.add('armed'); }); quitArm = setTimeout(disarmQuit, 3000); return; }
-  disarmQuit(); stopTimers(); stopDrawTimer(); $('#doneBox').classList.remove('show'); phase = 'pick'; show('start');
+  disarmQuit(); stopTimers(); stopDrawTimer(); $('#doneBox').classList.remove('show'); phase = 'pick'; show('start'); kit.home();
 }));
 disarmQuit();
 /* ---------- 動畫說明（?demo=1，共用 factory-demo.js）---------- */

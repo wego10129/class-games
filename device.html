@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>老師用：這台平板｜課堂遊戲</title>
+<link rel="stylesheet" href="site.css">
+<style>
+.wrap{padding-bottom:80px}
+.box{background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);padding:18px 20px;margin:0 0 22px;font-size:18px;line-height:1.7}
+.box h2{margin:0 0 4px;font-size:24px}
+.box p{margin:0 0 12px}
+.it{display:flex;align-items:center;gap:14px;min-height:56px;border-top:2px solid #D0DEE6;cursor:pointer}
+.it input{width:28px;height:28px;flex:none;accent-color:var(--ink)}
+.it img{width:44px;height:44px;object-fit:contain}
+.it span{flex:1;min-width:0}
+.it small{display:block;font-size:16px;font-weight:400}
+.b{font:inherit;font-weight:900;font-size:20px;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:8px 22px;min-height:52px;cursor:pointer}
+.b:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.b:disabled{opacity:.4;box-shadow:none}
+.b.red{background:#D63A3A;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.none{padding:12px 0}
+#msg{background:#DFF5D6;border:3px solid #5CB43A;border-radius:14px;padding:10px 16px;margin:0 0 22px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#msg[hidden],.ov[hidden]{display:none}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(27,40,54,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.ov .box{position:relative;width:min(520px,100%);max-height:88vh;overflow:auto;margin:0}
+.ov h2{margin-right:48px}
+.x{position:absolute;right:10px;top:10px;width:48px;height:48px;border:0;border-radius:50%;background:#E3EDF2;font:900 26px/1 sans-serif;color:var(--ink);cursor:pointer}
+.ov ul{margin:0 0 12px;padding-left:1.3em}
+#ans{font:900 24px/1 inherit;width:120px;min-height:52px;border:3px solid var(--ink);border-radius:14px;text-align:center}
+#err{color:#B3261E;font-weight:700;min-height:1.7em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>老師用：這台平板</h1><a class="back" href="index.html">← 回首頁</a></div>
+  <div id="msg" role="status" hidden></div>
+  <section class="box">
+    <h2>換學生：清除紀錄</h2>
+    <p>紀錄只存在這台平板。勾選的會清掉，換下一位學生從頭開始。</p>
+    <div id="kid"></div>
+    <div class="row"><button class="b red" id="del" type="button">清除勾選的</button></div>
+  </section>
+  <section class="box">
+    <h2>角色</h2>
+    <label class="it"><input type="checkbox" id="draw"><span>可以自己畫角色<small>關掉以後，學生只能從 8 隻裡選。</small></span></label>
+  </section>
+  <section class="box" id="tBox">
+    <h2>老師的設定</h2>
+    <p>換學生不用清。要整台歸零再勾。</p>
+    <div id="tea"></div>
+    <div class="row"><button class="b" id="del2" type="button">清除勾選的</button></div>
+  </section>
+</div>
+<div class="ov" id="ov" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="oT">
+  <button class="x" type="button" aria-label="關閉">×</button>
+  <h2 id="oT">要清除這些嗎？</h2>
+  <ul id="oL"></ul>
+  <p><label for="ans">請老師填答案，避免學生誤按：<b id="oQ"></b></label></p>
+  <input id="ans" inputmode="numeric" autocomplete="off">
+  <div id="err" role="alert"></div>
+  <div class="row"><button class="b red" id="yes" type="button">清除</button><button class="b" id="no" type="button">不要清</button></div>
+</div></div>
+<script>
+(function () {
+  /* 這個網站存在平板裡的全部紀錄。新增會存東西的頁面時，這裡要補一列（checks/FC-C6 會檢查）。
+     [名稱, [鍵名…], 說明(讀到的值) ]；同網域其他網站（資訊課、社區走讀）的紀錄不會動到。 */
+  var J = function (k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  var KID = [
+    ['角色', ['syups.cg.hero'], null],
+    ['時鐘朋友', ['syups.cg.friends'], function () { return Math.min(12, Math.floor((J('syups.cg.friends').q || 0) / 8)) + ' 位'; }],
+    ['看鐘寫時刻', ['syups.timeread.prog'], null],
+    ['時鐘糾察隊', ['syups.timecheck.prog', 'syups.timecheck.badge'], null],
+    ['乘法運動會', ['syups.mulrace.v1'], function () { var r = J('syups.mulrace.v1'), z = r.z || {}, n = 0; for (var i = 2; i <= 9; i++) if (r[i] || z[i]) n++; return '跑過 ' + n + ' 條跑道'; }],
+    ['三個工廠收集到一半的卡片', ['syups.factory.v1'], null],
+    ['加減法小練習', ['mathfact1'], null],
+    ['列式練習', ['pnmfact1'], null],
+    ['認識乘法', ['mulpic1'], null],
+    ['乘法小練習', ['mulfact1'], null],
+    ['流星雨', ['cg-meteor-math-v1', 'cg-meteor-math-v1-topic', 'cg-meteor-math-v1-topic-addsub', 'cg-meteor-math-v1-topic-mul', 'cg-meteor-math-v1-topic-div'], null],
+    ['看過的導覽', ['tour.seen'], function () { return '清掉後，新學生會再看一次導覽'; }]
+  ];
+  var TEA = [
+    ['工廠 QR Code 頁的選項', ['syups.make10.qr', 'mulmake.qr.v1', 'syups.divmake.qr'], null],
+    ['大屏：設定、座號表', ['bigmul.v1'], null],
+    ['大屏：對戰紀錄', ['bigmul.hist'], null]
+  ];
+  var $ = function (s) { return document.querySelector(s); }, has = function (k) { try { return localStorage.getItem(k) !== null; } catch (e) { return false; } };
+  var pick = [], ans = 0, undo = null;
+
+  function rows(box, list, on) {
+    box.innerHTML = '';
+    list.forEach(function (x, i) {
+      if (!x[1].some(has)) return;
+      var l = document.createElement('label'); l.className = 'it';
+      l.innerHTML = '<input type="checkbox" value="' + i + '"' + (on ? ' checked' : '') + '><span>' + x[0] + (x[2] ? '<small>' + x[2]() + '</small>' : '') + '</span>';
+      if (x[1][0] === 'syups.cg.hero') { var m = new Image(); m.alt = ''; m.src = localStorage.getItem(x[1][0]); l.appendChild(m); }
+      box.appendChild(l);
+    });
+    if (!box.children.length) box.innerHTML = '<div class="none">這台平板沒有紀錄。</div>';
+  }
+  function paint() {
+    rows($('#kid'), KID, true); rows($('#tea'), TEA, false);
+    $('#tBox').hidden = !$('#tea').querySelector('input');
+    $('#del').disabled = !$('#kid').querySelector('input');
+    $('#draw').checked = localStorage.getItem('syups.cg.nodraw') !== '1';
+  }
+  function ask(box, list) {
+    pick = [].map.call(box.querySelectorAll('input:checked'), function (c) { return list[c.value]; });
+    if (!pick.length) return say('先勾選要清除的項目。');
+    var a = 12 + Math.floor(Math.random() * 7), b = 6 + Math.floor(Math.random() * 3); ans = a * b;
+    $('#oL').innerHTML = pick.map(function (x) { return '<li>' + x[0] + '</li>'; }).join('');
+    $('#oQ').textContent = a + ' × ' + b + ' ='; $('#ans').value = ''; $('#err').textContent = '';
+    $('#ov').hidden = false; $('#ans').focus();
+  }
+  function shut() { $('#ov').hidden = true; }
+  function say(t, back) {
+    var m = $('#msg'); m.hidden = false; m.textContent = t;
+    if (back) { var b = document.createElement('button'); b.className = 'b'; b.type = 'button'; b.textContent = '按錯了，復原'; b.onclick = back; m.appendChild(b); }
+    m.scrollIntoView({block: 'nearest'});
+  }
+  function wipe() {
+    if (+$('#ans').value !== ans) { $('#err').textContent = '答案不對，再算一次。'; $('#ans').select(); return; }
+    undo = [];
+    pick.forEach(function (x) { x[1].forEach(function (k) { if (has(k)) { undo.push([k, localStorage.getItem(k)]); localStorage.removeItem(k); } }); });
+    shut(); paint();
+    say('清好了，可以給下一位學生用。離開這一頁以後就不能復原。', function () {
+      undo.forEach(function (u) { localStorage.setItem(u[0], u[1]); }); undo = null; paint(); say('已經復原。');
+    });
+  }
+  $('#del').onclick = function () { ask($('#kid'), KID); };
+  $('#del2').onclick = function () { ask($('#tea'), TEA); };
+  $('#yes').onclick = wipe; $('#no').onclick = shut; $('.x').onclick = shut;
+  $('#ans').onkeydown = function (e) { if (e.key === 'Enter') wipe(); };
+  $('#ov').onclick = function (e) { if (e.target === this) shut(); };
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
+  $('#draw').onchange = function () { if (this.checked) localStorage.removeItem('syups.cg.nodraw'); else localStorage.setItem('syups.cg.nodraw', '1'); };
+  try { paint(); } catch (e) { say('這個瀏覽器不能存紀錄（無痕模式），所以沒有東西要清。'); }
+})();
+</script>
+</body>
+</html>

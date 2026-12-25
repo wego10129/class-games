@@ -7,11 +7,13 @@
 <title>乘法運動會｜課堂遊戲</title>
 <style>
 /*
-乘法運動會 v1.0（2026-12-15）：照「info-class 打字運動會」做的乘法賽跑。每條跑道是一個乘法表（2～9），每條 10 題，
+乘法運動會 v1.1（2026-12-25：加「慢慢跑」無壓力模式、8 隻現成角色；v1.0 2026-12-15）：照「info-class 打字運動會」做的乘法賽跑。每條跑道是一個乘法表（2～9），每條 10 題，
 照順序 ×1、×2 … ×10 出題，跑得越快獎牌越好（銅、銀、金）。答錯不扣時間、不扣命，改對才往前跑；錯第 2 次出現連加提示，第 3 次說出答案。
 「最快的你」是影子（自己最快的那一次）；只和自己比，不排名，不說「退步」。角色沿用 syups.cg.hero（hero.js）。
 紀錄（只在這台平板，只存數字）：syups.mulrace.v1 ＝ {"3":{b:最快秒數, s:[10 題各自的累計秒數], n:跑了幾次, l:上一次秒數}}。
-獎牌秒數是估值（程式裡的 MEDAL），要看孩子實際跑的時間再調。網址 ?track=2～9：直接開始那一條跑道。
+獎牌秒數是估值（程式裡的 MEDAL），要看孩子實際跑的時間再調。網址 ?track=2～9：直接開始那一條跑道；?mode=relax｜race：指定玩法。
+「慢慢跑」：不計時、沒有獎牌、沒有影子；第 1 次錯或停 12 秒就出現連加提示，第 2 次錯說出答案；隨時可以休息或換跑道。
+紀錄多兩個欄位：m＝這台上次選的玩法（'z' 慢慢跑），z＝慢慢跑各跑道跑完幾次；兩種玩法的紀錄分開，互不影響。
 原始檔 notes/mulrace.tpl.html，建置見 notes/zhuyin.md。
 */
 /* 注音：Bpmf Zihi Kai Std（ButTaiwan bpmfvs 規格，SIL OFL 1.1），只保留這一頁用到的字 */
@@ -94,6 +96,12 @@ svg{display:block}
 .trk .medals{margin-top:0;gap:6px}.trk .medal{min-width:42px;height:42px;font-size:22px;padding:0 4px}
 .medal{filter:grayscale(1);opacity:.45}.medal.on{filter:none;opacity:1}
 .nx{font-size:clamp(14px,2.2vmin,17px);color:var(--ink)}
+.mds{display:flex;gap:14px;flex-wrap:wrap}
+.md{display:flex;align-items:baseline;gap:12px;font:inherit;font-size:clamp(22px,3.8vmin,30px);background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:4px 20px;min-height:56px;cursor:pointer}
+.md small{font-size:.72em;color:var(--soft)}
+.md[aria-pressed=true]{background:var(--hl);transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}.md[aria-pressed=true] small{color:var(--ink)}
+body:not(.relax) #restBtn,.relax #timer,.relax #tourBtn,.relax #gLane{display:none}
+.relax .trackbox .lane{height:clamp(84px,17vh,140px)}.relax .runner{width:clamp(56px,12vh,96px);height:clamp(56px,12vh,96px)}
 /* 比賽 */
 .race{display:grid;grid-template-columns:minmax(0,1fr) min(42vw,400px);grid-template-areas:'t t' 'q k';gap:12px 20px;flex:1;min-height:0;align-content:start}
 .trackbox{grid-area:t;background:#D9653B;border:3px solid var(--ink);border-radius:16px;box-shadow:5px 5px 0 var(--ink);overflow:hidden}
@@ -145,12 +153,13 @@ svg{display:block}
   <div class="top"><h1><span class="tag">跑</span><span id="tTitle"></span><button class="qm" id="mHelp" type="button" aria-label="說明">?</button></h1><a class="small" id="backCat" href="cat-mul.html#mulrace"></a></div>
   <div class="meRow" id="meRow" hidden><img id="meBig" alt=""><span class="meHi" id="meHi"></span><button class="small" id="redraw" type="button"></button></div>
   <div class="adm" id="adm" hidden><button class="small" id="admClear" type="button">老師用：清除這台的角色和乘法運動會紀錄（連按兩下）</button></div>
+  <div class="mds"><button class="md" data-m="z" type="button"><span id="mZ"></span><small id="mZd"></small></button><button class="md" data-m="r" type="button"><span id="mR"></span><small id="mRd"></small></button></div>
   <p class="pick" id="tPick"></p>
   <div class="tracks" id="tracks"></div>
 </section>
 <section class="screen" id="playScr">
   <div class="top"><h1><span class="tag">跑</span><span id="tTrack"></span></h1><span class="timer" id="timer">0.0</span>
-    <button class="small" id="tourBtn" type="button"></button><button class="small" id="quit" type="button"></button></div>
+    <button class="small" id="restBtn" type="button"></button><button class="small" id="tourBtn" type="button"></button><button class="small" id="quit" type="button"></button></div>
   <div class="race">
     <div class="trackbox" id="trackbox">
       <div class="lane" id="gLane"><span class="nm" id="gNm"></span><div class="rail" id="gRail"></div></div>
@@ -164,6 +173,7 @@ svg{display:block}
     <div class="kp" id="kp"></div>
   </div>
   <div class="start" id="start"><button class="btn go" id="goBtn" type="button"></button><div class="cd" id="cd" hidden></div></div>
+  <div class="start" id="rest"><div class="card done"><h2 id="restT" style="font-size:clamp(24px,4.6vmin,36px)"></h2><div class="row"><button class="btn go" id="resume" type="button"></button><button class="btn" id="restGo" type="button"></button></div></div></div>
 </section>
 <section class="screen" id="doneScr">
   <div class="done">
@@ -185,7 +195,7 @@ const WORDS = {
   '乘法':'ㄔㄥˊ ㄈㄚˇ', '運動會':'ㄩㄣˋ ㄉㄨㄥˋ ㄏㄨㄟˋ', '跑道':'ㄆㄠˇ ㄉㄠˋ', '銅牌':'ㄊㄨㄥˊ ㄆㄞˊ', '銀牌':'ㄧㄣˊ ㄆㄞˊ', '金牌':'ㄐㄧㄣ ㄆㄞˊ', '影子':'ㄧㄥˇ ˙ㄗ', '角色':'ㄐㄩㄝˊ ㄙㄜˋ', '一次':'ㄧˊ ㄘˋ', '答案':'ㄉㄚˊ ㄢˋ', '連加':'ㄌㄧㄢˊ ㄐㄧㄚ', '前一題':'ㄑㄧㄢˊ ㄧˋ ㄊㄧˊ'
 };
 const ZY = {
-  '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '中':'ㄓㄨㄥ', '之':'ㄓ', '了':'˙ㄌㄜ', '以':'ㄧˇ',
+  '種':'ㄓㄨㄥˇ','慢':'ㄇㄢˋ','休':'ㄒㄧㄡ','息':'ㄒㄧˊ','準':'ㄓㄨㄣˇ','備':'ㄅㄟˋ','接':'ㄐㄧㄝ',  '隻':'ㄓ',  '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '中':'ㄓㄨㄥ', '之':'ㄓ', '了':'˙ㄌㄜ', '以':'ㄧˇ',
   '例':'ㄌㄧˋ', '個':'ㄍㄜˋ', '先':'ㄒㄧㄢ', '全':'ㄑㄩㄢˊ', '兩':'ㄌㄧㄤˇ', '共':'ㄍㄨㄥˋ', '再':'ㄗㄞˋ', '出':'ㄔㄨ',
   '分':'ㄈㄣ', '到':'ㄉㄠˋ', '刻':'ㄎㄜˋ', '剛':'ㄍㄤ', '勇':'ㄩㄥˇ', '動':'ㄉㄨㄥˋ', '半':'ㄅㄢˋ', '卡':'ㄎㄚˇ',
   '反':'ㄈㄢˇ', '可':'ㄎㄜˇ', '和':'ㄏㄢˋ', '哪':'ㄋㄚˇ', '單':'ㄉㄢ', '嗎':'˙ㄇㄚ', '回':'ㄏㄨㄟˊ', '在':'ㄗㄞˋ',
@@ -245,6 +255,10 @@ const TX = {
   title:'乘法運動會', pick:'選一條跑道', back:'← 回到上一頁',
   trk:'{N} 的乘法', none:'還沒跑過', bestT:'最快 {B} 秒',
   mname:['', '銅牌', '銀牌', '金牌'], nextM:'下一面：{M}，{S} 秒內', topM:'三面獎牌都拿到了！',
+  relax:'慢慢跑', relaxD:'不計時', compete:'比一比', competeD:'計時拿獎牌',
+  zN:'跑完 {K} 次', rest:'休息一下', restT:'休息一下，準備好再跑', resume:'接著跑',
+  zAll:'{10} 題全部完成了！', zNum:'這條跑道第 {K} 次跑完', zSelf:'有 {N} 題，沒看提示就答對',
+  hZT:'兩種玩法', hZX:'慢慢跑：不計時，錯了就給提示，可以休息。比一比：計時，和自己的影子比，拿銅牌、銀牌、金牌。',
   start:'開始', go:'開跑！',
   gName:'最快的你', gNone:'最快的你：跑完一次就會出現', me:'你',
   nq:'第 {I} 題，共 {10} 題', ok:'確定', del:'⌫ 擦掉',
@@ -260,8 +274,8 @@ const TX = {
   m3:'影子是你自己', m3x:'影子是你跑得最快的那一次，追過它，就是進步了',
   m4:'答錯不要緊', m4x:'答錯不扣時間、不扣命，再試一次；錯兩次會有提示',
   hT:'獎牌怎麼拿', hX:'用比較短的時間跑完 {10} 題，就能拿到銅牌、銀牌、金牌。答錯不扣時間，只和自己比，只記在這台平板上。',
-  hTitle:'畫一個你的角色', hDone:'畫好了', hErase:'擦掉重畫', hDef:'先用預設角色', hBack:'不畫了，回去',
-  hi:'歡迎回來！', redraw:'重畫角色', redraw2:'再按一次重畫'
+  pickT:'選一隻你的角色', own:'我要自己畫', hTitle:'畫一個你的角色', hDone:'畫好了', hErase:'擦掉重畫', hDef:'← 回去選角色', hBack:'不換了，回去',
+  hi:'歡迎回來！', redraw:'換角色'
 };
 /* 獎牌秒數（估值，還沒有孩子的實際資料）：[銅, 銀, 金] */
 const MEDAL = {2:[70,50,30], 5:[70,50,30], 3:[90,65,40], 4:[90,65,40], 6:[110,80,55], 7:[110,80,55], 8:[110,80,55], 9:[110,80,55]};
@@ -279,12 +293,17 @@ function recs(){
   return mem;
 }
 function saveRecs(){ try{ localStorage.setItem(SKEY, JSON.stringify(mem)); }catch(e){} }
+let relax = false;
+function setMode(z, keep){ relax = z; document.body.classList.toggle('relax', z); if (keep){ recs().m = z ? 'z' : ''; saveRecs(); } }
+const zCount = n => (recs().z || {})[n] || 0;
 const recOf = n => { const r = recs()[n]; return r && typeof r.b === 'number' && Array.isArray(r.s) && r.s.length === 10 ? r : null; };
 const fmt = x => (Math.round(x * 10) / 10).toFixed(1);
 
 /* ---------- 跑道選單 ---------- */
 function paintMenu(){
+  document.querySelectorAll('.md').forEach(b => b.setAttribute('aria-pressed', (b.dataset.m === 'z') === relax));
   $('#tracks').innerHTML = NS.map(n => {
+    if (relax) return `<button class="trk" data-n="${n}" type="button"><h2>${T(TX.trk.replace('{N}', '{' + n + '}'))}</h2><p>${T(zCount(n) ? TX.zN.replace('{K}', '{' + zCount(n) + '}') : TX.none)}</p></button>`;
     const r = recOf(n), med = r ? medalOf(n, r.b) : 0;
     const nx = !r ? '' : med >= 3 ? TX.topM : TX.nextM.replace('{M}', TX.mname[med + 1]).replace('{S}', '{' + MEDAL[n][med] + '}');
     return `<button class="trk" data-n="${n}" type="button"><h2>${T(TX.trk.replace('{N}', '{' + n + '}'))}</h2>` +
@@ -292,6 +311,7 @@ function paintMenu(){
       `<p>${T(r ? TX.bestT.replace('{B}', '{' + fmt(r.b) + '}') : TX.none)}</p>${nx ? `<p class="nx">${T(nx)}</p>` : ''}</button>`;
   }).join('');
 }
+document.querySelectorAll('.md').forEach(b => b.addEventListener('click', () => { pop(600); setMode(b.dataset.m === 'z', true); paintMenu(); }));
 $('#tracks').addEventListener('click', e => {
   const b = e.target.closest('.trk'); if (!b) return;
   pop(600); startTrack(+b.dataset.n);
@@ -332,14 +352,23 @@ function loop(){
 function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id)); }
 function startTrack(n){
   N = n; qi = 0; typed = ''; wrongQ = 0; splits = []; qWrong = []; running = false;
-  const r = recOf(n); ghostS = r ? r.s : null;
+  const r = relax ? null : recOf(n); ghostS = r ? r.s : null; helped = [];
   put('#tTrack', TX.trk.replace('{N}', '{' + n + '}'));
   $('#timer').textContent = '0.0'; paintMe(); buildLanes(); setPast(); loadQ();
   $('#cd').hidden = true; $('#goBtn').hidden = false; $('#start').classList.add('show');
   show('playScr');
-  Tour.auto('mulrace', tourSteps(), tourOpts());
+  if (!relax) Tour.auto('mulrace', tourSteps(), tourOpts());
 }
+/* ---------- 慢慢跑：停太久給提示、休息 ---------- */
+let helped = [], idleT = 0;
+const hintOf = k => T(k === 1 ? TX.hint1.replace(/\{N\}/g, '{' + N + '}') : hintPrev(k));
+function showHint(){ helped[qi] = true; const fb = $('#fb'); fb.className = 'fb show no'; fb.innerHTML = hintOf(qi + 1); }
+function armIdle(){ clearTimeout(idleT); if (relax && running && !helped[qi]) idleT = setTimeout(() => { if (relax && running) showHint(); }, 12000); }
+$('#restBtn').addEventListener('click', () => { running = false; clearTimeout(idleT); $('#rest').classList.add('show'); });
+$('#resume').addEventListener('click', () => { $('#rest').classList.remove('show'); running = true; armIdle(); });
+$('#restGo').addEventListener('click', () => { $('#rest').classList.remove('show'); paintMenu(); show('pickScr'); });
 $('#goBtn').addEventListener('click', () => {
+  if (relax){ $('#start').classList.remove('show'); t0 = Date.now(); running = true; pop(800); armIdle(); return; }
   $('#goBtn').hidden = true; $('#cd').hidden = false;
   let c = 3; $('#cd').textContent = c; pop(500);
   cdT = setInterval(() => {
@@ -355,7 +384,7 @@ function loadQ(){
   typed = ''; wrongQ = 0; qWrong[qi] = qWrong[qi] || 0;
   put('#qtxt', '{' + N + '} × {' + (qi + 1) + '} =');
   put('#prog', TX.nq.replace('{I}', '{' + (qi + 1) + '}'));
-  paintAns(); $('#fb').className = 'fb'; $('#fb').innerHTML = '';
+  paintAns(); $('#fb').className = 'fb'; $('#fb').innerHTML = ''; armIdle();
 }
 function paintAns(){ const b = $('#ansBox'); b.textContent = typed; b.classList.remove('bad'); b.classList.toggle('on', true); }
 $('#kp').innerHTML = [1,2,3,4,5,6,7,8,9,0].map(d => `<button class="key" type="button" data-d="${d}">${d}</button>`).join('') +
@@ -367,7 +396,7 @@ $('#kp').addEventListener('click', e => {
   if (k.id === 'del') backspace(); else digit(k.dataset.d);
 });
 $('#okBtn').addEventListener('click', submit);
-function digit(d){ if (typed.length >= 2) return; typed += d; paintAns(); }
+function digit(d){ armIdle(); if (typed.length >= 2) return; typed += d; paintAns(); }
 function backspace(){ typed = typed.slice(0, -1); paintAns(); }
 document.addEventListener('keydown', e => {
   if (!running || !$('#playScr').classList.contains('show')) return;
@@ -386,15 +415,17 @@ function submit(){
   wrongQ++; qWrong[qi]++; pop(220);
   const b = $('#ansBox'); typed = ''; b.textContent = ''; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad');
   const fb = $('#fb'); fb.className = 'fb show no';
-  if (wrongQ === 1) fb.innerHTML = T(TX.w1);
-  else if (wrongQ === 2) fb.innerHTML = T(k === 1 ? TX.hint1.replace(/\{N\}/g, '{' + N + '}') : hintPrev(k));
+  if (relax && wrongQ === 1) showHint();
+  else if (wrongQ === 1) fb.innerHTML = T(TX.w1);
+  else if (wrongQ === 2 && !relax) fb.innerHTML = hintOf(k);
   else fb.innerHTML = T(TX.w3.replace('{A}', '{' + ans + '}'));
 }
 const hintPrev = k => `前一題 {${N}} × {${k - 1}} = {${N * (k - 1)}}，再加 {${N}} 就是答案`;
 
 /* ---------- 結果 ---------- */
 function finish(){
-  running = false; clearInterval(tick);
+  running = false; clearInterval(tick); clearTimeout(idleT);
+  if (relax) return finishRelax();
   const total = splits[9], all = recs(), old = recOf(N);
   const r = all[N] = {b: old ? old.b : total, s: old ? old.s : splits.map(x => Math.round(x * 10) / 10), n: (old && old.n || 0) + 1};
   const improved = !old || total < old.b;
@@ -412,6 +443,19 @@ function finish(){
   const st = $('#dStamp');
   if (slow.length) st.innerHTML += '<br><span class="tag2">' + T(TX.slow + slow.map(x => '{' + N + '} × {' + (x[1] + 1) + '}').join('、') + TX.slow2) + '</span>';
   paintTeach(per, avg);
+  pop(660); setTimeout(() => pop(880), 150);
+  show('doneScr');
+}
+function finishRelax(){
+  const all = recs(); all.z = all.z || {}; all.z[N] = zCount(N) + 1; saveRecs();
+  const self = qWrong.filter((w, i) => !w && !helped[i]).length;
+  put('#dTitle', TX.done); $('#dMe').src = meImg(); $('#dMe').hidden = false; $('#dMedal').textContent = '🏁';
+  put('#dScore', TX.zAll);
+  $('#dStamp').innerHTML = T(TX.zNum.replace('{K}', '{' + all.z[N] + '}')) + (self ? '<br>' + T(TX.zSelf.replace('{N}', '{' + self + '}')) : '');
+  const oft = qWrong.map((w, i) => [w, i]).filter(x => x[0] >= 1);
+  $('#dTeach').innerHTML = '<div class="lab">給老師看</div><div class="tn"><div><span>一次就答對、沒看提示</span><b>' + self + '／10</b></div>' +
+    '<div><span>答錯總次數</span><b>' + qWrong.reduce((a, b) => a + b, 0) + ' 次</b></div></div><div class="tgs">' +
+    (oft.length ? oft.map(x => '<span class="tg w">' + N + ' × ' + (x[1] + 1) + '（錯 ' + x[0] + ' 次）</span>').join('') : '<span class="tg g">✓ 沒有答錯</span>') + '</div>';
   pop(660); setTimeout(() => pop(880), 150);
   show('doneScr');
 }
@@ -440,14 +484,10 @@ function paintMe(){
   if (me) $('#meBig').src = me;
 }
 function openDraw(first, cb){
-  Hero.open({title:T(TX.hTitle), done:T(TX.hDone), erase:T(TX.hErase), def:T(TX.hDef), cancel: first ? '' : T(TX.hBack)}, () => { paintMe(); if (cb) cb(); });
+  Hero.open({pick:T(TX.pickT), own:T(TX.own), title:T(TX.hTitle), done:T(TX.hDone), erase:T(TX.hErase), def:T(TX.hDef), cancel: first ? '' : T(TX.hBack)}, () => { paintMe(); if (cb) cb(); });
 }
-let reArm = 0;
-function disarmRedraw(){ clearTimeout(reArm); reArm = 0; put('#redraw', TX.redraw); $('#redraw').classList.remove('armed'); }
-$('#redraw').addEventListener('click', () => {
-  if (!reArm){ put('#redraw', TX.redraw2); $('#redraw').classList.add('armed'); reArm = setTimeout(disarmRedraw, 3000); return; }
-  disarmRedraw(); openDraw(false);
-});
+put('#redraw', TX.redraw);
+$('#redraw').addEventListener('click', () => openDraw(false));
 /* 老師用：連點標題 5 下才出現「清除」，連按兩下才清 */
 let tapN = 0, tapT = 0, clrArm = 0;
 const ADM = '老師用：清除這台的角色和乘法運動會紀錄（連按兩下）';
@@ -462,8 +502,10 @@ $('#admClear').addEventListener('click', e => {
 
 /* ---------- 說明、導覽 ---------- */
 put('#tTitle', TX.title); put('#tPick', TX.pick); put('#backCat', TX.back); put('#meHi', TX.hi); put('#quit', TX.quit);
+put('#mZ', TX.relax); put('#mZd', TX.relaxD); put('#mR', TX.compete); put('#mRd', TX.competeD);
+put('#restBtn', TX.rest); put('#restT', TX.restT); put('#resume', TX.resume); put('#restGo', TX.change);
 put('#goBtn', TX.start); put('#again', TX.again); put('#change', TX.change);
-$('#mHelp').addEventListener('click', () => Tour.help({titleHTML:T(TX.hT), text:T(TX.hX)}, tourOpts()));
+$('#mHelp').addEventListener('click', () => Tour.help(relax ? {titleHTML:T(TX.hZT), text:T(TX.hZX)} : {titleHTML:T(TX.hT), text:T(TX.hX)}, tourOpts()));
 function tourOpts(){
   return {label: {skip: T(TX.skip), prev: T(TX.prev), next: T(TX.nxt), done: T(TX.fin), ok: T(TX.know)}};
 }
@@ -482,13 +524,13 @@ let quitArm = 0;
 function disarmQuit(){ clearTimeout(quitArm); quitArm = 0; put('#quit', TX.quit); $('#quit').classList.remove('armed'); }
 $('#quit').addEventListener('click', () => {
   if (!quitArm){ put('#quit', TX.quit2); $('#quit').classList.add('armed'); quitArm = setTimeout(disarmQuit, 3000); return; }
-  disarmQuit(); running = false; clearInterval(tick); clearInterval(cdT); $('#start').classList.remove('show'); paintMenu(); show('pickScr');
+  disarmQuit(); running = false; clearInterval(tick); clearInterval(cdT); clearTimeout(idleT); $('#start').classList.remove('show'); paintMenu(); show('pickScr');
 });
 disarmQuit();
 
 /* 網址 ?track=2～9：直接開始那一條跑道 */
 const T0 = parseInt(Q.get('track'), 10);
-disarmRedraw(); paintMe(); paintMenu();
+setMode(Q.get('mode') ? Q.get('mode') === 'relax' : recs().m === 'z'); paintMe(); paintMenu();
 const boot = () => { if (NS.indexOf(T0) >= 0) startTrack(T0); };
 if (!Hero.get()) openDraw(true, boot); else boot();
 window.__ok = true;

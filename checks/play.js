@@ -5,6 +5,9 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const L = require('./lib');
 const TYPE = {'.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.woff2':'font/woff2', '.json':'application/json'};
 
+// device.html（老師用：換學生）清得掉的全部鍵名
+const DEVICE_KEYS = (fs.readFileSync(path.join(L.ROOT, 'device.html'), 'utf8').match(/'[\w.-]+'/g) || []).map(function (s) { return s.slice(1, -1); });
+
 function serve(){
   return new Promise(function (ok) {
     const s = http.createServer(function (q, r) {
@@ -38,7 +41,7 @@ async function play(browser, base, c){
     await pg.addInitScript(INPAGE);
     await pg.goto(base + c.page);
     await pg.clock.runFor(800);
-    const clear = 'tap(".hero-def"); tap(".tour-btn.skip"); tap("#tSkip"); 0';   // 第一次打開：先用預設角色、略過導覽
+    const clear = 'tap(".hero-pk"); tap(".tour-btn.skip"); tap("#tSkip"); 0';   // 第一次打開：先選一隻角色、略過導覽
     await pg.evaluate(clear);
     for (const s of c.setup || []) { if (await pg.evaluate(s) === false) throw new Error('找不到按鈕：' + s); await pg.clock.runFor(400); await pg.evaluate(clear); }
     let n = 0, stuck = 0, last = '';
@@ -51,6 +54,8 @@ async function play(browser, base, c){
       await pg.clock.runFor(c.ms || 300);
       if (n % 5 === 0) await pg.evaluate(clear);
     }
+    const lost = await pg.evaluate(function (list) { return Object.keys(localStorage).filter(function (k) { return list.indexOf(k) < 0; }); }, DEVICE_KEYS);
+    if (lost.length) throw new Error('存了「換學生」清不掉的紀錄，要補進 device.html：' + lost.join('、'));
     if (c.after) { const m = await pg.evaluate(c.after); if (m) throw new Error(m); }
     if (c.key) {                                         // 紀錄：玩完要有存，重新整理後還在
       const a = await pg.evaluate(function (k) { return localStorage.getItem(k); }, c.key);

@@ -35,3 +35,4 @@
 
 ## 乘法運動會 mul-race.html（字型 `TK Bpmf`）
 - 原始檔 `notes/mulrace.tpl.html`（從 timecheck 範本拆出來，只留要用的 CSS、注音函式、角色、導覽）。建置：`python3 notes/build_zy.py notes/mulrace.tpl.html mul-race.html <phonic_table_Z.txt> <字型.ttf>`。新增的注音字：三久乘內前加命定幫序影往快扣條法牌獎目破秒能試跑較追運金銀銅鍵順。給老師看的診斷卡、「老師用」按鈕不加注音。
+- v1.1 新增字：慢休息準備接隻種（`ZY`）。三個工廠新增：接著換隻已經重新回去（`factory-save.js` 的字，三個 tpl 都要有）。
