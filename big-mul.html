@@ -1481,7 +1481,8 @@ function hammerHit(z, m, impact){
     (h.getAnimations ? h.getAnimations() : []).forEach(a => a.cancel());
     const a = h.animate([{transform:fx + 'rotate(15deg)', easing:'ease-out'}, {transform:fx + 'rotate(38deg)', offset:.3, easing:'cubic-bezier(.6,0,1,1)'},
       {transform:fx + 'rotate(-72deg)', offset:.53, easing:'ease-out'}, {transform:fx + 'rotate(-64deg)', offset:.68, easing:'ease-in-out'}, {transform:fx + 'rotate(15deg)'}], {duration:300});
-    if (a.ready) a.ready.then(() => setTimeout(hit, HAMMER_HIT_MS)); else setTimeout(hit, HAMMER_HIT_MS);
+    const go = () => setTimeout(hit, HAMMER_HIT_MS);
+    if (a.ready) a.ready.then(go, go); else go();   // 連敲太快，這一下會被下一下取消（ready 失敗），星星照樣要出現
   } else setTimeout(hit, HAMMER_HIT_MS);
   h._t = setTimeout(() => h.classList.remove('on'), 520);
 }
