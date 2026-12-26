@@ -13,7 +13,7 @@ const SIZES = [[1920, 1080], [1080, 720], [820, 1180]], URL = 'file://' + path.j
     const look = async function (name) {
       await p.waitForTimeout(1200);
       const r = await p.evaluate(function () {
-        const s = {}, m = document.getElementById('mat').getBoundingClientRect(); let out = 0, spill = 0, skew = 0;
+        const s = {}, hs = {}, m = document.getElementById('mat').getBoundingClientRect(); let out = 0, spill = 0, skew = 0;
         document.querySelectorAll('.it:not(.bye)').forEach(function (e) {
           const g = e.firstChild, k = e.getAttribute('aria-label').slice(3, 4), q = e.getBoundingClientRect();
           if (q.right > m.right + 1 || q.bottom > m.bottom + 1 || q.left < m.left - 1) out++;
@@ -25,11 +25,13 @@ const SIZES = [[1920, 1080], [1080, 720], [820, 1180]], URL = 'file://' + path.j
           // 每一格要是正方形：十條＝10 比 1、百片＝1 比 1
           const rect = g.querySelector('rect'), grid = k === '十' || k === '個';
           if (grid && rect) { const w = +rect.getAttribute('width'), h = +rect.getAttribute('height'), long = Math.max(w, h), short = Math.min(w, h), bw = Math.max(gr.width, gr.height) / Math.min(gr.width, gr.height); if (k === '十' && Math.abs(bw - 10) > .2) skew++; if (k === '個' && long !== short) skew++; if (k === '十' && Math.abs(long - (90 + short)) > .5) skew++; }
-          if (k !== '千') s[(Math.max(parseFloat(g.style.width), parseFloat(g.style.height)) / (k === '個' ? 1 : 10)).toFixed(1)] = 1;
+          if (k === '百') hs[parseFloat(g.style.width).toFixed(1)] = 1;
+          else if (k !== '千') s[(Math.max(parseFloat(g.style.width), parseFloat(g.style.height)) / (k === '個' ? 1 : 10)).toFixed(1)] = 1;
         });
-        return {size: Object.keys(s), out: out, spill: spill, skew: skew};
+        return {size: Object.keys(s), hun: Object.keys(hs), out: out, spill: spill, skew: skew};
       });
       if (r.size.length !== 1) L.fail(at + name + '：方塊大小不一樣 ' + r.size.join('、'));
+      if (r.hun.length > 1) L.fail(at + name + '：百片大小不一樣 ' + r.hun.join('、'));   // 百片可以比十條小（老師 2026-12-26 選的），但彼此要一樣
       if (r.size[0] < 15) L.fail(at + name + '：方塊太小 ' + r.size[0]);
       if (r.spill) L.fail(at + name + '：有 ' + r.spill + ' 個積木超出自己的格子');
       if (r.skew) L.fail(at + name + '：有 ' + r.skew + ' 個積木的格子不是正方形');
