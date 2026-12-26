@@ -4,7 +4,9 @@ const L = require('./lib'), path = require('path');
 const URL = 'file://' + path.join(L.ROOT, 'addsub-board.html');
 (async function () {
   const b = await L.launch(), p = await b.newPage({viewport: {width: 1180, height: 820}});
-  p.setDefaultTimeout(6000); p.on('pageerror', function (e) { L.fail('程式錯誤：' + e.message); });
+  p.setDefaultTimeout(6000);
+  await p.addInitScript(function () { try { localStorage.setItem('tour.seen', '{"boardadd":1,"boardsub":1}'); } catch (e) {} });   // 先當作看過導覽
+  p.on('pageerror', function (e) { L.fail('程式錯誤：' + e.message); });
   const tap = function (a, v) { return p.click('[data-a="' + a + '"]' + (v === undefined ? '' : '[data-v="' + v + '"]'), {force: true}); };
   const set = async function (q, x, y) { await p.goto(URL + q); await tap('ask'); await p.fill('#qa', x); await p.fill('#qb', y); await tap('use'); await tap('go'); };
   const top = function () { return p.$$eval('.v .sm', function (l) { return l.map(function (e) { return e.textContent; }).join(','); }); };

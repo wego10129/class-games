@@ -6,7 +6,9 @@ const SIZES = [[1920, 1080], [1080, 720], [820, 1180]], URL = 'file://' + path.j
   const b = await L.launch();
   await Promise.all(SIZES.map(async function (wh) {
     const at = wh.join('×') + ' ', p = await b.newPage({viewport: {width: wh[0], height: wh[1]}});
-    p.setDefaultTimeout(6000); p.on('pageerror', function (e) { L.fail(at + '程式錯誤：' + e.message); });
+    p.setDefaultTimeout(6000);
+    await p.addInitScript(function () { try { localStorage.setItem('tour.seen', '{"boardadd":1,"boardsub":1}'); } catch (e) {} });   // 先當作看過導覽
+    p.on('pageerror', function (e) { L.fail(at + '程式錯誤：' + e.message); });
     const tap = function (a, v) { return p.click('[data-a="' + a + '"]' + (v === undefined ? '' : '[data-v="' + v + '"]')); };
     const look = async function (name) {
       await p.waitForTimeout(700);

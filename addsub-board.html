@@ -97,6 +97,7 @@ button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-se
 .opts button{border:0;border-radius:12px;min-height:48px;padding:0 16px;background:var(--head);font-weight:700}
 .opts button[aria-pressed=true]{background:var(--main);color:var(--mainink)}
 .dlg>.b{justify-content:center;background:var(--head)}.dlg>.b.go{background:var(--main)}
+.swrow{display:flex;align-items:center;gap:10px}.swrow .qm{min-width:44px;min-height:44px;flex:none}
 .eq{display:flex;align-items:center;gap:10px;font-size:28px;font-weight:700}
 .eq input{width:0;flex:1;min-height:56px;border:2px solid var(--line);border-radius:12px;background:var(--mat);text-align:center;font-size:28px;font-weight:700}
 .err{color:var(--warn);font-weight:700;min-height:24px;margin:0}
@@ -107,7 +108,7 @@ button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-se
 .sw i::after{background:#20342B}
 @media (min-width:1500px){#bot{min-height:62px}body{font-size:22px}.seg button{min-height:56px;padding:0 24px}.b{min-height:58px}.b.go{font-size:26px;min-height:62px}.say{font-size:28px}.act button{min-height:54px;padding:0 20px}.st button{width:64px;height:54px;font-size:32px}.st output{font-size:32px}.dot{width:20px;height:20px}.take b{font-size:28px}.pad button{min-height:62px;font-size:32px}}
 @media (max-width:699px){.hd.act{flex-direction:column;gap:2px}}
-@media (max-width:860px){
+@media (max-width:860px){.fulltxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.b{padding:0 13px}
  .app{height:auto;min-height:100vh}
  .work,.work.solo{grid-template-columns:1fr;grid-template-rows:auto auto}
  .mat{height:max(480px,62vh)}
@@ -125,6 +126,7 @@ button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-se
  <div class="bar" id="bot"></div>
 </div>
 <div id="layer"></div>
+<script src="tour.js"></script>
 <script>
 (function(){
 'use strict';
@@ -245,6 +247,8 @@ var A={
     else{bad=p;hey('再數一數'+N[p]+'位');setTimeout(function(){bad=-1;draw();},420);}
   },
   close:function(){dlg=null;},
+  tour:function(){setTimeout(function(){if(window.Tour)Tour.run(tourId(),steps());},0);},
+  help:function(){if(window.Tour)Tour.help({title:'讓學生自己擺出題目',text:'打開以後，出題時板子是空的，學生照題目擺好積木，按「開始算」才往下做。'});},
   kind:function(v){U.kind=v;save();},
   self:function(){U.self=!U.self;save();},
   rnd:function(){snap();var q=randomQ(S.op,S.d);fresh(S.op,S.d,q[0],q[1],U.self);dlg=null;},
@@ -272,12 +276,20 @@ function say(){
     for(p=0;p<cols()-1;p++){var n=selN(p);if(n&&n<10)return N[p]+'位圈了 '+n+' 個';}
     for(p=0;p<cols()-1;p++)if(live(p).length>=10)return N[p]+'位滿 10 個了';
   }else for(p=0;p<S.d;p++){
-    if(short(p)){var q=p+1;while(q<S.d&&!left(q))q++;return N[p]+'位不夠拿：點一個閃亮的'+N[q];}
+    if(short(p)){var q=p+1;while(q<S.d&&!left(q))q++;return N[p]+'位不夠拿：點一個閃亮的「'+N[q]+'」';}
     if(taken(p)<S.b[p])return N[p]+'位要拿走 '+S.b[p]+' 個';
   }
   return '數一數，把答案填進直式';
 }
 
+/* ---- 導覽（tour.js）：第一次遇到「圈 10 個」或「借 1 個」時播放；右上「導覽」可重看 ---- */
+function tourId(){return S.op==='+'?'boardadd':'boardsub';}
+function steps(){
+  if(S.phase==='set')return [{el:'[data-a="ask"]',title:'出題',text:'挑題型，或自己打兩個數字。'},{el:'[data-a="go"]',title:'開始算',text:'題目擺好了，按這裡開始。'}];
+  return [S.op==='+'?{el:'[data-a="ten"],[data-a="trade"]',title:'圈 10 個',text:'某一位滿 10 個，按這裡圈起來，再換成下一位的 1 個。'}
+    :{el:'[data-a="lend"]',title:'借 1 個',text:'不夠拿的時候按這裡，或直接點閃亮的積木，向前一位借 1 個。'},
+    {el:'[data-a="cell"]',title:'填答案',text:'點直式的問號，再按數字。'}];
+}
 /* ---- 畫積木和錢幣 ---- */
 function shape(p,nw,v){
   var f=nw?'var(--nf)':'var(--u'+(p+1)+')',s=nw?'var(--new)':'var(--u'+(p+1)+'s)',d=nw?' stroke-dasharray="3 1.6"':'',i,l='';
@@ -291,7 +303,7 @@ function shape(p,nw,v){
   for(i=1;i<5;i++)l+='M'+i*14+' 30V100M0 '+(30+i*14)+'H70M'+(70+i*6)+' '+(30-i*6)+'V'+(100-i*6)+'M'+(i*6)+' '+(30-i*6)+'H'+(70+i*6);
   return '<svg class="o" viewBox="-2 -2 104 104"><path d="M0 30L30 0H100V70L70 100H0Z" fill="'+f+'" stroke="'+s+'" stroke-width="2.4"/><path d="M0 30H70V100M70 30L100 0" fill="none" stroke="'+s+'" stroke-width="2.4"/><path d="'+l+'" stroke="'+s+'" stroke-width=".9"/></svg>';
 }
-function unit(p){return U.obj==='coin'?'<i class="ci">'+shape(p)+'</i>':N[p];}
+function unit(p){return U.obj==='coin'?'<i class="ci">'+shape(p)+'</i>':'「'+N[p]+'」';}
 function mark(i,v,m){
   var ln=m?'M'+m.toFixed(1)+' 2V98':i.p===1&&U.obj==='block'?(v?'M50 -3V103':'M-3 50H103'):'M4 96L96 4';
   if(i.out)return '<svg class="x" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="'+ln+'" stroke="var(--warn)" stroke-width="4" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>';
@@ -306,7 +318,7 @@ var GAP=1.2,X=null;
 function fit(n){
   if(U.obj!=='block')return null;
   var m=$('mat'),big=innerWidth>=1500,nar=innerWidth<700,add=S.op==='+',lab=big?116:nar?44:68,W=m.clientWidth-lab,H=m.clientHeight,
-    hd=big?66:nar?92:56,st=big?62:52,bh=big?112:92,one=big?270:nar?0:204,rods=!add&&S.d===3?10:9,best=null,q=S.t||S,x=num(q.a),y=num(q.b),
+    hd=big?66:nar?92:56,st=big?62:52,bh=big?112:92,one=big?270:nar?0:232,rods=!add&&S.d===3?10:9,best=null,q=S.t||S,x=num(q.a),y=num(q.b),
     all=add&&x+y>=VAL[S.d]?S.d+1:S.d;   /* 擺題目時就用「算完會有幾欄」來量，按開始算大小才不會變 */
   (add&&S.d===2?['h2','h1']:['v']).forEach(function(o){
     for(var u=64;u>=14;u-=.5){
@@ -336,7 +348,7 @@ function draw(){
   var p,h,n=cols(),set=S.phase==='set';
   put('top',seg('op',[['+','加法'],['-','減法']],S.op,'加法或減法')+seg('d',[[2,'二位數'],[3,'三位數']],S.d,'幾位數')+seg('obj',[['block','積木'],['coin','錢幣']],U.obj,'積木或錢幣')
     +'<span class="sp"></span><a class="b" href="cat-addsub.html#addsub-board" aria-label="回到上一頁">← 回上一頁</a>'
-    +btn('form',U.form?'收起直式':'打開直式')+(document.fullscreenEnabled?btn('full',ic('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')+'全螢幕'):''));
+    +btn('tour','導覽')+btn('form',U.form?'收起直式':'打開直式')+(document.fullscreenEnabled?btn('full',ic('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')+'<span class="fulltxt">全螢幕</span>'):''));
   put('bot',set
     ?btn('ask','出題')+btn('clear','清空')+btn('undo',ic('M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3')+'復原','',undefined,!H.length)+'<div class="say'+(msg?' hey':'')+'" role="status">'+say()+'</div>'+btn('go','開始算','go')
     :btn('edit','修改題目')+btn('redo','重做')+btn('undo',ic('M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3')+'復原','',undefined,!H.length)+'<div class="say'+(msg?' hey':'')+'" role="status">'+say()+'</div>'+btn('next','換一題',done()?'go':''));
@@ -421,7 +433,7 @@ function dialog(){
    +btn('rnd','隨機出一題','go')
    +'<div class="eq"><input id="qa" inputmode="numeric" maxlength="3" aria-label="前面的數" value="'+(dlg.a||'')+'">'+(S.op==='+'?'＋':'−')+'<input id="qb" inputmode="numeric" maxlength="3" aria-label="後面的數" value="'+(dlg.b||'')+'"></div>'
    +'<p class="err" role="alert">'+dlg.err+'</p>'+btn('use','用這兩個數字')
-   +'<button class="sw" role="switch" data-a="self" aria-checked="'+U.self+'"><i></i>讓學生自己擺出題目</button></div></div>';
+   +'<div class="swrow"><button class="sw" role="switch" data-a="self" aria-checked="'+U.self+'"><i></i>讓學生自己擺出題目</button><button class="qm" data-a="help" type="button" aria-label="讓學生自己擺出題目的說明">?</button></div></div></div>';
 }
 
 /* 一樣大的排法：1 五個一排；十直放或橫放；百疊成一疊，露出左邊 */
@@ -494,6 +506,7 @@ document.addEventListener('click',function(ev){
   if(a!=='key'&&a!=='it')msg='';
   if(dlg&&$('qa')&&a!=='close'){dlg.a=$('qa').value;dlg.b=$('qb').value;}
   A[a](v);draw();
+  if(a!=='tour'&&window.Tour&&S.phase==='do'&&document.querySelector('[data-a="ten"],[data-a="lend"]'))Tour.auto(tourId(),steps());
   if(a==='ask'){var f=document.querySelector('.dlg .b.go');if(f)f.focus();}
 });
 document.addEventListener('keydown',function(e){
