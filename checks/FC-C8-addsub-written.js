@@ -7,12 +7,13 @@ const URL = 'file://' + path.join(L.ROOT, 'addsub-board.html');
   p.setDefaultTimeout(6000);
   await p.addInitScript(function () { try { localStorage.setItem('tour.seen', '{"boardadd":1,"boardsub":1}'); } catch (e) {} });   // 先當作看過導覽
   p.on('pageerror', function (e) { L.fail('程式錯誤：' + e.message); });
+  // 錢幣模式在每次載入前寫好：先開頁再寫、馬上換頁時，file:// 偶爾讀不到（檢查時好時壞）
+  await p.addInitScript(function () { try { localStorage.setItem('syups.cg.board', '{"obj":"coin"}'); } catch (e) {} });
   const tap = function (a, v) { return p.click('[data-a="' + a + '"]' + (v === undefined ? '' : '[data-v="' + v + '"]'), {force: true}); };
   const set = async function (q, x, y) { await p.goto(URL + q); await tap('ask'); await p.fill('#qa', x); await p.fill('#qb', y); await tap('use'); await tap('go'); };
   const top = function () { return p.$$eval('.v .sm', function (l) { return l.map(function (e) { return e.textContent; }).join(','); }); };
   const crossed = function () { return p.$$eval('.v .old:not(i)', function (l) { return l.map(function (e) { return e.textContent; }).join(','); }); };
   try {
-    await p.goto(URL); await p.evaluate(function () { localStorage.setItem('syups.cg.board', '{"obj":"coin"}'); });
     await set('', '69', '36');
     const h = await p.$$eval('[data-c]', function (l) { const o = {}; l.forEach(function (e) { o[e.dataset.c] = e.getBoundingClientRect().height; }); return o; });
     if (h.c0 > h.a0 / 2) L.fail('錢幣模式進位列太高：' + Math.round(h.c0) + '／' + Math.round(h.a0));
