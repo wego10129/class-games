@@ -455,8 +455,10 @@ function dialog(){
 function rank(i){return i.lent?2:i.out?1:0;}
 function even(box){
   var u=X.u,g=GAP*u,R={},cnt={},tot={};
-  S.items.forEach(function(i){var k=i.r+i.p;tot[k]=(tot[k]||0)+1;});
-  S.items.filter(function(i){return i.p===2;}).concat(S.items.filter(function(i){return i.p!==2;})).sort(function(a,b){return a.p===2&&b.p===2?rank(a)-rank(b):0;}).forEach(function(i){
+  /* 借走的百不留影子：留著會數成還有那麼多片，和直式寫的數字對不起來 */
+  var its=S.items.filter(function(i){return !(i.p===2&&i.lent);});
+  its.forEach(function(i){var k=i.r+i.p;tot[k]=(tot[k]||0)+1;});
+  its.filter(function(i){return i.p===2;}).concat(its.filter(function(i){return i.p!==2;})).sort(function(a,b){return a.p===2&&b.p===2?rank(a)-rank(b):0;}).forEach(function(i){
     var key=i.r+i.p,b=box[key];if(!b)return;var k=cnt[key]=key in cnt?cnt[key]+1:0,o=X.o,x,y,w,h,q={gw:u,gh:u,z:1},carry=S.op==='+'&&i.r==='c';
     if(i.p===0){
       w=Math.max(g,Math.min(46,(b.w-8)/5));h=Math.max(g,Math.min(46,(b.h-6)/2));

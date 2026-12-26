@@ -24,6 +24,9 @@ const URL = 'file://' + path.join(L.ROOT, 'addsub-board.html');
       await p.goto(URL + '?d=3'); await p.click('[data-a="go"]'); await look('267＋158');
       for (const v of [0, 1]) { await p.click('[data-a="ten"][data-v="' + v + '"]'); await p.click('[data-a="trade"][data-v="' + v + '"]'); await p.waitForTimeout(600); }
       await look('267＋158 換完');
+      await p.goto(URL + '?op=sub&d=3'); await p.click('[data-a="go"]'); await p.click('[data-a="lend"][data-v="2"]'); await p.waitForTimeout(900);
+      const n = await p.$$eval('.it:not(.bye)[aria-label^="1 個百"]', function (l) { return l.length; });
+      if (n !== 2) L.fail(at + '302－145 借走一個百以後，應該只剩 2 片百，畫面有 ' + n + ' 片');
       await p.close();
     }
   } catch (e) { L.fail(e.message.split('\n')[0]); }

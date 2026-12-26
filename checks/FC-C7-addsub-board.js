@@ -11,7 +11,7 @@ const SIZES = [[1920, 1080], [1080, 720], [820, 1180]], URL = 'file://' + path.j
     p.on('pageerror', function (e) { L.fail(at + '程式錯誤：' + e.message); });
     const tap = function (a, v) { return p.click('[data-a="' + a + '"]' + (v === undefined ? '' : '[data-v="' + v + '"]')); };
     const look = async function (name) {
-      await p.waitForTimeout(700);
+      await p.waitForTimeout(1200);
       const r = await p.evaluate(function () {
         const s = {}, m = document.getElementById('mat').getBoundingClientRect(); let out = 0, spill = 0, skew = 0;
         document.querySelectorAll('.it:not(.bye)').forEach(function (e) {
