@@ -7,7 +7,7 @@
 <style>
 @font-face{font-family:'NM Bpmf';src:url(data:font/woff2;base64,__FONT__) format('woff2');font-display:swap}
 .zyt{font-family:'NM Bpmf','PingFang TC',serif;font-weight:400}
-:root{--paper:#E3EDF2;--ink:#1B2836;--soft:#4C5D6E;--hl:#FFE066;--ten:#F6A04D;--hun:#8FCB7E}
+:root{--paper:#E3EDF2;--ink:#1B2836;--soft:#4C5D6E;--hl:#FFE066;--ten:#F6A04D;--hun:#6FB1E8}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;overflow-x:hidden}
 body{background:var(--paper);color:var(--ink);font-family:"PingFang TC","Heiti TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-weight:700;padding:12px}
@@ -19,7 +19,7 @@ h1{margin:0;font-size:30px;flex:1;min-width:0}
 .small,.opt,.btn,.key{background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink)}
 .small{min-height:52px;padding:2px 16px;font-size:20px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
 .small.armed{background:#FFD3CC}
-button#mHelp.qm{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--hl);font-size:22px;margin-left:8px;vertical-align:middle;padding:0}
+button#mHelp.qm,button#makeHelp.qm{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--hl);font-size:22px;margin-left:8px;vertical-align:middle;padding:0}
 .card{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:14px}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}
 .row .lab{width:7.5em;font-size:24px}
@@ -50,6 +50,24 @@ button#mHelp.qm{width:44px;height:44px;border-radius:50%;border:3px solid var(--
 .key.wide{grid-column:span 2;background:var(--hl);font-size:28px}
 .done{text-align:center;font-size:28px}
 @media (max-width:1100px){ .blocks{--u:9px;gap:8px} }
+.go{display:block;width:100%;min-height:88px;margin-bottom:14px;font-size:30px}
+.sub{font-size:24px;margin:0 0 8px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.tools .opt{min-height:52px;font-size:20px}
+.big{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 24px;min-height:72px;font-size:56px;font-weight:900}
+.big .read{font-size:34px}
+.table{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.col{border:3px solid var(--ink);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:8px;text-align:center}
+.col.c100{background:#DCEEFF}.col.c10{background:#FFE6CC}.col.c1{background:#F4F4F1}
+.col h2{margin:0;font-size:22px}
+.col .d{font-size:40px;font-weight:900;line-height:1;min-height:40px}
+.table .col .blocks{gap:6px;height:clamp(150px,calc(100vh - 565px),340px);overflow:hidden;align-content:flex-start;align-items:flex-start;justify-content:center}
+.col .tens{flex-wrap:wrap;justify-content:center}
+.pm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pm button,.ex{min-height:56px;font-size:24px;border:3px solid var(--ink);border-radius:12px;background:#fff;box-shadow:2px 2px 0 var(--ink);padding:2px 6px}
+.ex{font-size:18px}
+.ex.ready{background:var(--hl)}
+button:disabled{opacity:.35;cursor:default}
 @media (orientation:portrait),(max-width:760px){
   #tPlay{font-size:24px}
   .work{grid-template-columns:minmax(0,1fr);gap:10px}
@@ -61,7 +79,7 @@ button#mHelp.qm{width:44px;height:44px;border-radius:50%;border:3px solid var(--
   .board{min-height:180px;padding:12px}
   .board .say{font-size:20px;margin:10px 0 8px}
 }
-@media (max-width:520px){ .num{font-size:28px} .blocks{--u:7px} .seq{gap:6px} }
+@media (max-width:520px){ .pm{grid-template-columns:1fr} .col h2{font-size:18px} .big{font-size:40px} .big .read{font-size:24px} .num{font-size:28px} .blocks{--u:7px} .seq{gap:6px} }
 </style>
 <script>
 /* 舊版 iPad 除錯：程式出錯或沒有執行時，畫面左下角顯示原因，方便拍照回報 */
@@ -81,13 +99,23 @@ button#mHelp.qm{width:44px;height:44px;border-radius:50%;border:3px solid var(--
 <body>
 <section class="screen show" id="pickScr">
   <div class="top"><h1><span id="tTitle"></span><button class="qm" id="mHelp" type="button" aria-label="說明">?</button></h1><a class="small" id="backCat" href="cat-num.html#num1000"></a></div>
+  <button class="btn go" id="goMake" type="button"></button>
   <div class="card">
+    <h2 class="sub" id="tQuiz"></h2>
     <div class="row" id="rStep"></div>
     <div class="row" id="rDir"></div>
     <div class="row" id="rOrder"></div>
     <div class="row" id="rN"></div>
   </div>
   <div class="center"><button class="btn" id="start" type="button"></button></div>
+</section>
+
+<section class="screen" id="makeScr">
+  <div class="top"><h1 id="tMake"></h1><button class="small" id="makeTour" type="button"></button><button class="small" id="makeBack" type="button"></button></div>
+  <div class="tools" id="tools"></div>
+  <div class="big" id="big"></div>
+  <div class="fb" id="mfb"></div>
+  <div class="table" id="table"></div>
 </section>
 
 <section class="screen" id="playScr">
@@ -117,10 +145,10 @@ button#mHelp.qm{width:44px;height:44px;border-radius:50%;border:3px solid var(--
 (function(){
 /* ---------- 注音（同撥時鐘的做法）---------- */
 const WORDS = {
-  '一個':'ㄧˊ ˙ㄍㄜ', '數字':'ㄕㄨˋ ㄗˋ', '題數':'ㄊㄧˊ ㄕㄨˋ'
+  '一個':'ㄧˊ ˙ㄍㄜ', '個位':'ㄍㄜˋ ㄨㄟˋ', '數字':'ㄕㄨˋ ㄗˋ', '題數':'ㄊㄧˊ ㄕㄨˋ'
 };
 const ZY = {
-  '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '了':'˙ㄌㄜ', '亮':'ㄌㄧㄤˋ', '以':'ㄧˇ', '你':'ㄋㄧˇ', '來':'ㄌㄞˊ', '個':'˙ㄍㄜ', '候':'ㄏㄡˋ', '做':'ㄗㄨㄛˋ', '先':'ㄒㄧㄢ', '共':'ㄍㄨㄥˋ', '再':'ㄗㄞˋ', '出':'ㄔㄨ', '到':'ㄉㄠˋ', '前':'ㄑㄧㄢˊ', '十':'ㄕˊ', '卡':'ㄎㄚˇ', '去':'ㄑㄩˋ', '可':'ㄎㄜˇ', '向':'ㄒㄧㄤˋ', '單':'ㄉㄢ', '回':'ㄏㄨㄟˊ', '地':'ㄉㄧˋ', '多':'ㄉㄨㄛ', '好':'ㄏㄠˇ', '始':'ㄕˇ', '字':'ㄗˋ', '完':'ㄨㄢˊ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '少':'ㄕㄠˇ', '就':'ㄐㄧㄡˋ', '幫':'ㄅㄤ', '序':'ㄒㄩˋ', '往':'ㄨㄤˇ', '後':'ㄏㄡˋ', '怎':'ㄗㄣˇ', '想':'ㄒㄧㄤˇ', '成':'ㄔㄥˊ', '把':'ㄅㄚˇ', '拿':'ㄋㄚˊ', '按':'ㄢˋ', '掉':'ㄉㄧㄠˋ', '接':'ㄐㄧㄝ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ', '數':'ㄕㄨˇ', '方':'ㄈㄤ', '是':'ㄕˋ', '時':'ㄕˊ', '會':'ㄏㄨㄟˋ', '木':'ㄇㄨˋ', '格':'ㄍㄜˊ', '框':'ㄎㄨㄤ', '案':'ㄢˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '每':'ㄇㄟˇ', '照':'ㄓㄠˋ', '玩':'ㄨㄢˊ', '用':'ㄩㄥˋ', '略':'ㄌㄩㄝˋ', '百':'ㄅㄞˇ', '的':'˙ㄉㄜ', '看':'ㄎㄢˋ', '知':'ㄓ', '積':'ㄐㄧ', '空':'ㄎㄨㄥˋ', '第':'ㄉㄧˋ', '答':'ㄉㄚˊ', '著':'˙ㄓㄜ', '裡':'ㄌㄧˇ', '覽':'ㄌㄢˇ', '走':'ㄗㄡˇ', '這':'ㄓㄜˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '那':'ㄋㄚˋ', '開':'ㄎㄞ', '關':'ㄍㄨㄢ', '離':'ㄌㄧˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '順':'ㄕㄨㄣˋ', '題':'ㄊㄧˊ', '麼':'˙ㄇㄜ'
+  '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '了':'˙ㄌㄜ', '亮':'ㄌㄧㄤˋ', '以':'ㄧˇ', '你':'ㄋㄧˇ', '來':'ㄌㄞˊ', '個':'˙ㄍㄜ', '候':'ㄏㄡˋ', '做':'ㄗㄨㄛˋ', '先':'ㄒㄧㄢ', '共':'ㄍㄨㄥˋ', '再':'ㄗㄞˋ', '出':'ㄔㄨ', '到':'ㄉㄠˋ', '前':'ㄑㄧㄢˊ', '十':'ㄕˊ', '卡':'ㄎㄚˇ', '去':'ㄑㄩˋ', '可':'ㄎㄜˇ', '向':'ㄒㄧㄤˋ', '單':'ㄉㄢ', '回':'ㄏㄨㄟˊ', '地':'ㄉㄧˋ', '多':'ㄉㄨㄛ', '好':'ㄏㄠˇ', '始':'ㄕˇ', '字':'ㄗˋ', '完':'ㄨㄢˊ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '少':'ㄕㄠˇ', '就':'ㄐㄧㄡˋ', '幫':'ㄅㄤ', '序':'ㄒㄩˋ', '往':'ㄨㄤˇ', '後':'ㄏㄡˋ', '怎':'ㄗㄣˇ', '想':'ㄒㄧㄤˇ', '成':'ㄔㄥˊ', '把':'ㄅㄚˇ', '拿':'ㄋㄚˊ', '按':'ㄢˋ', '掉':'ㄉㄧㄠˋ', '接':'ㄐㄧㄝ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ', '數':'ㄕㄨˇ', '方':'ㄈㄤ', '是':'ㄕˋ', '時':'ㄕˊ', '會':'ㄏㄨㄟˋ', '木':'ㄇㄨˋ', '格':'ㄍㄜˊ', '框':'ㄎㄨㄤ', '案':'ㄢˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '每':'ㄇㄟˇ', '照':'ㄓㄠˋ', '玩':'ㄨㄢˊ', '用':'ㄩㄥˋ', '略':'ㄌㄩㄝˋ', '百':'ㄅㄞˇ', '的':'˙ㄉㄜ', '看':'ㄎㄢˋ', '知':'ㄓ', '積':'ㄐㄧ', '空':'ㄎㄨㄥˋ', '第':'ㄉㄧˋ', '答':'ㄉㄚˊ', '著':'˙ㄓㄜ', '裡':'ㄌㄧˇ', '覽':'ㄌㄢˇ', '走':'ㄗㄡˇ', '這':'ㄓㄜˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '那':'ㄋㄚˋ', '開':'ㄎㄞ', '關':'ㄍㄨㄢ', '離':'ㄌㄧˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '順':'ㄕㄨㄣˋ', '題':'ㄊㄧˊ', '麼':'˙ㄇㄜ', '七':'ㄑㄧ', '三':'ㄙㄢ', '九':'ㄐㄧㄡˇ', '也':'ㄧㄝˇ', '二':'ㄦˋ', '五':'ㄨˇ', '位':'ㄨㄟˋ', '住':'ㄓㄨˋ', '全':'ㄑㄩㄢˊ', '八':'ㄅㄚ', '六':'ㄌㄧㄡˋ', '動':'ㄉㄨㄥˋ', '千':'ㄑㄧㄢ', '唸':'ㄋㄧㄢˋ', '四':'ㄙˋ', '大':'ㄉㄚˋ', '己':'ㄐㄧˇ', '手':'ㄕㄡˇ', '拆':'ㄔㄞ', '擺':'ㄅㄞˇ', '收':'ㄕㄡ', '放':'ㄈㄤˋ', '滿':'ㄇㄢˇ', '級':'ㄐㄧˊ', '翻':'ㄈㄢ', '自':'ㄗˋ', '請':'ㄑㄧㄥˇ', '起':'ㄑㄧˇ', '遮':'ㄓㄜ', '部':'ㄅㄨˋ', '量':'ㄌㄧㄤˋ', '零':'ㄌㄧㄥˊ'
 };
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -158,7 +186,15 @@ const put = (sel, s) => { $(sel).innerHTML = T(s); };
 
 /* ---------- 所有給孩子看的字都放這裡（建置時照這裡收注音字）---------- */
 const TX = {
-  title:'數到 1000', back:'← 回到上一頁', start:'開始',
+  title:'數到 1000',
+  goMake:'動手擺積木', tQuiz:'數一數', numerals:'零一二三四五六七八九十百千',
+  free:'自己擺', copy:'看數字擺', other:'換一個數', clear:'全部收起來', hide:'遮住數字', unhide:'翻開看看', say:'先自己唸唸看！',
+  p100:'百位', p10:'十位', p1:'個位',
+  m100:'10 個「十」換 1 個「百」', m10:'10 個「一」換 1 個「十」', b100:'1 個「百」換 10 個「十」', b10:'1 個「十」換 10 個「一」',
+  full:'滿 10 個了，換換看！', thousand:'10 個「百」是「一千」！', ask:'請擺出 {A}。', done1:'擺好了', next:'下一題',
+  yes:'答對了！', change10:'數量對了！再把滿 10 個的換一換。', hint:'百位 {H} 個，十位 {T} 個，個位 {O} 個。',
+  mh:'動手擺', mhx:'按「＋」放積木，按「－」拿走。滿 10 個可以換成大一級的 1 個，也可以拆開。',
+  k1:'放積木', k1x:'按「＋」放一個，按「－」拿走一個。', k2:'換一換', k2x:'滿 10 個的時候按這裡，10 個換成 1 個。', k3:'唸唸看', k3x:'把數字遮住，先唸唸看，再翻開。', back:'← 回到上一頁', start:'開始',
   lStep:'怎麼數', s1:'一個一數', s10:'十個一數', s100:'一百一百數',
   lDir:'方向', up:'往上數', down:'往下數',
   lOrder:'出題', seqOn:'照順序', seqOff:'不照順序',
@@ -276,6 +312,90 @@ function paintBlocks(){
   put('#say', lines.join(''));
 }
 
+/* ---------- 動手擺積木：百／十／一三欄，最多到 1000，換和拆都要孩子自己按 ---------- */
+const M = {h:0, t:0, o:0, mode:'free', target:0, hidden:false, wrong:0, msg:'', solved:false};
+const total = () => M.h*100 + M.t*10 + M.o;
+const CN = '零一二三四五六七八九';
+function readNum(n){
+  if (n === 0) return '零';
+  if (n === 1000) return '一千';
+  const h = Math.floor(n/100), t = Math.floor(n/10)%10, o = n%10;
+  let s = h ? CN[h] + '百' : '';
+  if (t) s += (t === 1 && !h ? '' : CN[t]) + '十';
+  else if (h && o) s += '零';
+  return s + (o ? CN[o] : '');
+}
+const setNum = n => { if (n === 1000){ M.h = 10; M.t = M.o = 0; } else { M.h = Math.floor(n/100); M.t = Math.floor(n/10)%10; M.o = n%10; } };
+/* 換、拆 */
+const EX = {m100:{need:() => M.t >= 10 && M.h < 10, run:() => { M.t -= 10; M.h++; }},
+  m10:{need:() => M.o >= 10 && M.t < 19, run:() => { M.o -= 10; M.t++; }},
+  b100:{need:() => M.h >= 1 && M.t <= 9, run:() => { M.h--; M.t += 10; }},
+  b10:{need:() => M.t >= 1 && M.o <= 9, run:() => { M.t--; M.o += 10; }}};
+const COLS = [['h', 100, 'p100', null, 'b100'], ['t', 10, 'p10', 'm100', 'b10'], ['o', 1, 'p1', 'm10', null]];
+function paintMake(){
+  const n = total(), copy = M.mode === 'copy';
+  const tool = (act, key, on) => `<button type="button" class="opt ${on ? 'on' : ''}" data-act="${act}">${T(TX[key])}</button>`;
+  $('#tools').innerHTML = tool('free', 'free', !copy) + tool('copy', 'copy', copy)
+    + (copy ? tool('next', 'next') : tool('other', 'other') + tool('hide', M.hidden ? 'unhide' : 'hide', M.hidden))
+    + tool('clear', 'clear') + (copy ? tool('check', 'done1') : '');
+  $('#big').innerHTML = copy ? T(fill(TX.ask, {A:M.target}))
+    : M.hidden ? `<span class="read">${T(TX.say)}</span>` : `<span>${n}</span><span class="read">${T(readNum(n))}</span>`;
+  const full = M.o >= 10 || M.t >= 10;
+  $('#mfb').innerHTML = M.msg ? T(M.msg) : full ? T(TX.full) : n === 1000 ? T(TX.thousand) : '';
+  $('#table').innerHTML = COLS.map(([k, v, name, merge, split]) => {
+    const c = M[k], btn = (id) => id ? `<button type="button" class="ex ${id[0] === 'm' && EX[id].need() ? 'ready' : ''}" data-act="${id}" ${EX[id].need() ? '' : 'disabled'}>${T(TX[id])}</button>` : '';
+    const blocks = k === 'h' ? draw(c, 0, 0) : k === 't' ? draw(0, c, 0) : draw(0, 0, c);
+    return `<div class="col c${v}" id="col${v}"><h2>${T(TX[name])}</h2><div class="d">${M.hidden && !copy ? '？' : c}</div><div class="blocks">${blocks}</div>`
+      + `<div class="pm"><button type="button" data-act="add" data-k="${k}" aria-label="加 ${v}" ${n + v > 1000 || c >= (k === 'h' ? 10 : 19) ? 'disabled' : ''}>＋${v}</button>`
+      + `<button type="button" data-act="sub" data-k="${k}" aria-label="減 ${v}" ${c < 1 ? 'disabled' : ''}>－${v}</button></div>${btn(merge)}${btn(split)}</div>`;
+  }).join('');
+  fitBlocks();
+}
+/* 三欄用同一個大小（十的一格和 1 一樣大），放得下的前提下盡量大 */
+function fitBlocks(){
+  const box = $('#table'), areas = box.querySelectorAll('.blocks');
+  for (let u = 18; u >= 4; u--){
+    areas.forEach(a => a.style.setProperty('--u', u + 'px'));
+    if ([...areas].every(a => a.scrollHeight <= a.clientHeight && a.scrollWidth <= a.clientWidth)) break;
+  }
+}
+window.addEventListener('resize', () => { if ($('#makeScr').classList.contains('show')) fitBlocks(); });
+function newTarget(){
+  let n = M.target;
+  while (n === M.target) n = Math.random() < .3 ? rnd(1, 9) * 100 + (Math.random() < .5 ? rnd(1, 9) : rnd(1, 9) * 10) : rnd(101, 999);
+  M.target = n; M.wrong = 0; M.msg = ''; setNum(0);
+}
+function makeAct(act, k){
+  M.msg = '';
+  if (act === 'add') M[k]++;
+  else if (act === 'sub') M[k]--;
+  else if (EX[act]){ if (EX[act].need()) EX[act].run(); }
+  else if (act === 'free'){ M.mode = 'free'; }
+  else if (act === 'copy'){ M.mode = 'copy'; M.hidden = false; newTarget(); }
+  else if (act === 'next') newTarget();
+  else if (act === 'other'){ const list = [199, 299, 405, 465, 599, 990, 999, rnd(100, 999), rnd(100, 999), rnd(100, 999)]; let n = total(); while (n === total()) n = list[rnd(0, list.length - 1)]; setNum(n); }
+  else if (act === 'clear') setNum(0);
+  else if (act === 'hide') M.hidden = !M.hidden;
+  else if (act === 'check'){
+    const a = M.target;
+    if (total() === a && M.t <= 9 && M.o <= 9) M.msg = TX.yes;
+    else if (total() === a) M.msg = TX.change10;
+    else { M.wrong++; M.msg = M.wrong === 1 ? TX.w1 : fill(TX.hint, {H:Math.floor(a/100), T:Math.floor(a/10)%10, O:a%10}); }
+  }
+  paintMake();
+}
+function makeSteps(){
+  return [
+    {el:'#col1', titleHTML:T(TX.k1), text:T(TX.k1x)},
+    {el:'#col1 .ex', titleHTML:T(TX.k2), text:T(TX.k2x)},
+    {el:'#tools', titleHTML:T(TX.k3), text:T(TX.k3x)}
+  ];
+}
+function openMake(){
+  show('makeScr'); paintMake();
+  Tour.auto('num1000make', makeSteps(), tourOpts());
+}
+
 /* ---------- 作答 ---------- */
 let Q = [], I = 0, typed = '', wrong = 0, first = 0, lock = false, timer = 0;
 function show(id){ document.querySelectorAll('.screen').forEach(e => e.classList.toggle('show', e.id === id)); window.scrollTo(0, 0); }
@@ -356,6 +476,14 @@ $('#showBlocks').addEventListener('click', paintBlocks);
 $('#start').addEventListener('click', start);
 $('#again').addEventListener('click', start);
 $('#change').addEventListener('click', () => show('pickScr'));
+put('#goMake', TX.goMake); put('#tQuiz', TX.tQuiz); put('#makeTour', TX.tourBtn); put('#makeBack', TX.back);
+$('#tMake').innerHTML = T(TX.goMake) + '<button class="qm" id="makeHelp" type="button" aria-label="說明">?</button>';
+$('#goMake').addEventListener('click', openMake);
+$('#makeBack').addEventListener('click', () => show('pickScr'));
+$('#makeTour').addEventListener('click', () => Tour.run('num1000make', makeSteps(), tourOpts()));
+$('#makeHelp').addEventListener('click', () => Tour.help({titleHTML:T(TX.mh), text:T(TX.mhx)}, tourOpts()));
+$('#tools').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) makeAct(b.dataset.act); });
+$('#table').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) makeAct(b.dataset.act, b.dataset.k); });
 paintPick();
 window.__ok = true;
 })();
