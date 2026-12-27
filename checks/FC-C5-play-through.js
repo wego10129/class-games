@@ -94,6 +94,14 @@ add('驗算小偵探', {page: 'plusnminus.html', key: 'pnmfact1', ms: 1900, max:
     step: eval('n => { const st = peek("stage"), c = peek("claim"), z = peek("qs[qi]"); if (st === "judge") tap(\'[data-j="\' + (c.bad ? "no" : "ok") + \'"]\'); else if (st === "where") tap(\'[data-w="\' + (c.h !== z.h && c.m !== z.m ? "both" : c.h !== z.h ? "h" : "m") + \'"]\'); else if (st === "done") tap("#next2"); else { ' + type + ' } return [peek("qi"), st, peek("step"), peek("locked"), n]; }'), done: 'document.querySelector("#doneScr").classList.contains("show")'});
 });
 
+/* 認識數：數到 1000（一／十／百 × 往上／往下） */
+[1, 10, 100].forEach(function (st) { [1, -1].forEach(function (dr) {
+  add('數到1000 ' + st + (dr > 0 ? '上' : '下'), {page: 'num-1000.html', ms: 1000, max: 60,
+    setup: ["tap('#rStep [data-v=\"" + st + "\"]')", "tap('#rDir [data-v=\"" + dr + "\"]')", "tap('#rN [data-v=\"3\"]')", "tap('#start')"],
+    step: function (n) { if (peek('lock')) return 0; const q = peek('Q[I]'); if (!q) return 0; const a = n === 1 && !peek('wrong') ? q.nums[q.at] + 1 : q.nums[q.at]; String(a).split('').forEach(function (d) { tap('#kp [data-k="' + d + '"]'); }); tap('#kp [data-k="ok"]'); return [peek('I'), n]; },
+    done: 'document.querySelector("#doneScr").classList.contains("show")'});
+}); });
+
 /* 大屏：4 種遊戲 × 2 種題目 × 小組／個人／全班合作 × 各自作答／同步搶答 */
 ['race', 'stack', 'meteor', 'mole'].forEach(function (g) { ['calc', 'concept'].forEach(function (tp) { ['team', 'solo', 'coop'].forEach(function (md) { [false, true].forEach(function (same) {
   if (md === 'coop' && (same || g === 'race')) return;

@@ -19,7 +19,7 @@ h1{margin:0;font-size:30px;flex:1;min-width:0}
 .small,.opt,.btn,.key{background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink)}
 .small{min-height:52px;padding:2px 16px;font-size:20px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
 .small.armed{background:#FFD3CC}
-.qm{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--hl);font-size:22px;margin-left:8px;vertical-align:middle;padding:0}
+button#mHelp.qm{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--hl);font-size:22px;margin-left:8px;vertical-align:middle;padding:0}
 .card{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:14px}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}
 .row .lab{width:7.5em;font-size:24px}
@@ -49,12 +49,17 @@ h1{margin:0;font-size:30px;flex:1;min-width:0}
 .key{height:70px;font-size:32px}
 .key.wide{grid-column:span 2;background:var(--hl);font-size:28px}
 .done{text-align:center;font-size:28px}
+@media (max-width:1100px){ .blocks{--u:9px;gap:8px} }
 @media (orientation:portrait),(max-width:760px){
-  .work{grid-template-columns:minmax(0,1fr)}
-  .kp{max-width:420px;width:100%;margin:0 auto}
-  .num{font-size:40px;height:88px}
+  #tPlay{font-size:24px}
+  .work{grid-template-columns:minmax(0,1fr);gap:10px}
+  .kp{max-width:420px;width:100%;margin:0 auto;gap:8px}
+  .key{height:56px;font-size:28px}
+  .key.wide{font-size:24px}
+  .num{font-size:40px;height:82px}
   .row .lab{width:100%}
-  .board{min-height:200px}
+  .board{min-height:180px;padding:12px}
+  .board .say{font-size:20px;margin:10px 0 8px}
 }
 @media (max-width:520px){ .num{font-size:28px} .blocks{--u:7px} .seq{gap:6px} }
 </style>
@@ -112,7 +117,7 @@ h1{margin:0;font-size:30px;flex:1;min-width:0}
 (function(){
 /* ---------- 注音（同撥時鐘的做法）---------- */
 const WORDS = {
-  '數字':'ㄕㄨˋ ㄗˋ', '題數':'ㄊㄧˊ ㄕㄨˋ'
+  '一個':'ㄧˊ ˙ㄍㄜ', '數字':'ㄕㄨˋ ㄗˋ', '題數':'ㄊㄧˊ ㄕㄨˋ'
 };
 const ZY = {
   '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '了':'˙ㄌㄜ', '亮':'ㄌㄧㄤˋ', '以':'ㄧˇ', '你':'ㄋㄧˇ', '來':'ㄌㄞˊ', '個':'ㄍㄜˋ', '候':'ㄏㄡˋ', '做':'ㄗㄨㄛˋ', '先':'ㄒㄧㄢ', '共':'ㄍㄨㄥˋ', '再':'ㄗㄞˋ', '出':'ㄔㄨ', '到':'ㄉㄠˋ', '前':'ㄑㄧㄢˊ', '十':'ㄕˊ', '卡':'ㄎㄚˇ', '去':'ㄑㄩˋ', '可':'ㄎㄜˇ', '向':'ㄒㄧㄤˋ', '單':'ㄉㄢ', '回':'ㄏㄨㄟˊ', '地':'ㄉㄧˋ', '多':'ㄉㄨㄛ', '好':'ㄏㄠˇ', '始':'ㄕˇ', '字':'ㄗˋ', '完':'ㄨㄢˊ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '少':'ㄕㄠˇ', '就':'ㄐㄧㄡˋ', '幫':'ㄅㄤ', '序':'ㄒㄩˋ', '往':'ㄨㄤˇ', '後':'ㄏㄡˋ', '怎':'ㄗㄣˇ', '想':'ㄒㄧㄤˇ', '成':'ㄔㄥˊ', '把':'ㄅㄚˇ', '拿':'ㄋㄚˊ', '按':'ㄢˋ', '掉':'ㄉㄧㄠˋ', '接':'ㄐㄧㄝ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ', '數':'ㄕㄨˇ', '方':'ㄈㄤ', '是':'ㄕˋ', '時':'ㄕˊ', '會':'ㄏㄨㄟˋ', '木':'ㄇㄨˋ', '格':'ㄍㄜˊ', '框':'ㄎㄨㄤ', '案':'ㄢˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '每':'ㄇㄟˇ', '照':'ㄓㄠˋ', '玩':'ㄨㄢˊ', '用':'ㄩㄥˋ', '略':'ㄌㄩㄝˋ', '百':'ㄅㄞˇ', '的':'˙ㄉㄜ', '看':'ㄎㄢˋ', '知':'ㄓ', '積':'ㄐㄧ', '空':'ㄎㄨㄥˋ', '第':'ㄉㄧˋ', '答':'ㄉㄚˊ', '著':'˙ㄓㄜ', '裡':'ㄌㄧˇ', '覽':'ㄌㄢˇ', '走':'ㄗㄡˇ', '這':'ㄓㄜˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '那':'ㄋㄚˋ', '開':'ㄎㄞ', '關':'ㄍㄨㄢ', '離':'ㄌㄧˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '順':'ㄕㄨㄣˋ', '題':'ㄊㄧˊ', '麼':'˙ㄇㄜ'
@@ -125,6 +130,11 @@ function yiTone(next){
   const p = next.py, t = p[p.length-1];
   return t === 'ˋ' || p[0] === '˙' ? 'ㄧˊ' : 'ㄧˋ';
 }
+function buTone(next){
+  if (!next || !next.py) return 'ㄅㄨˋ';
+  const p = next.py;
+  return p[p.length-1] === 'ˋ' ? 'ㄅㄨˊ' : 'ㄅㄨˋ';
+}
 function zy(str){
   const ch = [...String(str)], seq = [];
   for (let i = 0; i < ch.length;){
@@ -132,7 +142,10 @@ function zy(str){
     if (w.length === 2 && WORDS[w]){ const py = WORDS[w].split(' '); seq.push({c:ch[i], py:py[0], fix:true}, {c:ch[i+1], py:py[1], fix:true}); i += 2; continue; }
     const c = ch[i]; seq.push({c, py: isHan(c) ? ZY[c] || null : null}); i++;
   }
-  seq.forEach((x,i) => { if (x.c === '一' && !x.fix) x.py = yiTone(seq[i+1]); });
+  seq.forEach((x,i) => {
+    if (x.c === '一' && !x.fix) x.py = yiTone(seq[i+1]);
+    else if (x.c === '不' && !x.fix) x.py = buTone(seq[i+1]);
+  });
   return '<span class="zyt">' + seq.map(x => {
     if (!x.py) return esc(x.c);
     const k = (BPMF[x.c] || []).indexOf(x.py);
@@ -153,7 +166,7 @@ const TX = {
   prog:'第 {I} 題，共 {N} 題', q:'空格是多少？', ok:'好了', del:'擦掉',
   blocks:'看積木', from:'這是 {A}。', add:'再多 1 個{U}。', sub:'拿走 1 個{U}。', result:'亮框是多出來的那一個。',
   trade10:'10 個「一」可以換成 1 個「十」。', trade100:'10 個「十」可以換成 1 個「百」。',
-  open1:'先把 1 個「十」換成 10 個「一」。', open10:'先把 1 個「百」換成 10 個「十」。',
+  open1:'先把 1 個「十」換成 10 個「一」。', open1b:'再把 1 個「十」換成 10 個「一」。', open10:'先把 1 個「百」換成 10 個「十」。',
   u1:'「一」', u10:'「十」', u100:'「百」',
   w1:'再想一想！', w2:'看看積木，再想一想。', w3:'答案是 {A}，照著按。', good:'答對了！',
   quit:'← 回到關卡選單', quit2:'再按一次離開', tourBtn:'導覽',
@@ -238,11 +251,16 @@ function paintBlocks(){
   if (delta > 0){
     if (S.step === 100) h++; else if (S.step === 10) t++; else o++;
     lines.push(fill(TX.add, {U:u}), TX.result);
-    if (o === 10) lines.push(TX.trade10); else if (t === 10) lines.push(TX.trade100);
+    if (o === 10){ lines.push(TX.trade10); if (t === 9) lines.push(TX.trade100); }
+    else if (t === 10) lines.push(TX.trade100);
     $('#blocks').innerHTML = draw(h, t, o, S.step);
   } else {
-    if (S.step === 1 && o === 0){ if (t === 0){ h--; t = 10; } t--; o = 10; lines.push(TX.open1); }
+    if (S.step === 1 && o === 0){
+      if (t === 0){ h--; t = 10; lines.push(TX.open10); t--; o = 10; lines.push(TX.open1b); }
+      else { t--; o = 10; lines.push(TX.open1); }
+    }
     if (S.step === 10 && t === 0){ h--; t = 10; lines.push(TX.open10); }
+    if (S.step === 100) h--; else if (S.step === 10) t--; else o--;
     lines.push(fill(TX.sub, {U:u}));
     $('#blocks').innerHTML = draw(h, t, o, 0);
   }
