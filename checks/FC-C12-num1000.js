@@ -44,28 +44,38 @@ const SIZES = [[1180, 734], [1024, 768], [768, 1024]];
 
     // 2) 積木塊數與換位說明（所有 6 種組合＋邊界）
     const cases = [
-      { tag: '199→200（+1 連續進位）', step: 1, dir: 1, nums: [197, 198, 199, 200], at: 3, want: [1, 9, 10], say: ['10 個「一」可以換成 1 條「十」', '10 條「十」可以換成 1 片「百」'] },
-      { tag: '300→299（-1 連續借位）', step: 1, dir: -1, nums: [302, 301, 300, 299], at: 3, want: [2, 9, 9], say: ['1 片「百」換成 10 條「十」', '1 條「十」換成 10 個「一」', '拿走 1 個「一」'] },
+      { tag: '199→200（+1 連續進位）', step: 1, dir: 1, nums: [197, 198, 199, 200], at: 3, want: [2, 0, 0], say: ['多放 1 個「一」', '換成 1 條「十」', '換成 1 片「百」'] },
+      { tag: '300→299（-1 連續借位）', step: 1, dir: -1, nums: [302, 301, 300, 299], at: 3, want: [2, 9, 9], say: ['拆 1 片「百」', '拆 1 條「十」', '拿走 1 個「一」'] },
       { tag: '803→802（-1 一般）', step: 1, dir: -1, nums: [805, 804, 803, 802], at: 3, want: [8, 0, 2], say: ['拿走 1 個「一」'] },
       { tag: '430→420（-10 一般）', step: 10, dir: -1, nums: [450, 440, 430, 420], at: 3, want: [4, 2, 0], say: ['拿走 1 條「十」'] },
-      { tag: '300→290（-10 借百）', step: 10, dir: -1, nums: [320, 310, 300, 290], at: 3, want: [2, 9, 0], say: ['1 片「百」換成 10 條「十」', '拿走 1 條「十」'] },
+      { tag: '300→290（-10 借百）', step: 10, dir: -1, nums: [320, 310, 300, 290], at: 3, want: [2, 9, 0], say: ['拆 1 片「百」', '拿走 1 條「十」'] },
       { tag: '1000→900（-100）', step: 100, dir: -1, nums: [1000, 900, 800, 700], at: 1, want: [9, 0, 0], say: ['拿走 1 片「百」'] },
-      { tag: '900→1000（+100）', step: 100, dir: 1, nums: [700, 800, 900, 1000], at: 3, want: [10, 0, 0], say: ['再多 1 片「百」'] }
+      { tag: '900→1000（+100）', step: 100, dir: 1, nums: [700, 800, 900, 1000], at: 3, want: [10, 0, 0], say: ['多放 1 片「百」'] }
     ];
     await p.click('#start');
     for (const c of cases) {
       const r = await p.evaluate(function (x) {
         window.__peek('S.step=' + x.step + ';S.dir=' + x.dir + ';Q=[{nums:' + JSON.stringify(x.nums) + ',at:' + x.at + '}];I=0;nextQ();paintBlocks()');
+        /* 一步一步按「放／拿／換／拆」的按鈕到沒有按鈕為止，收下每一步的字 */
+        const lines = [];
+        const read = function (sel) { const el = document.querySelector(sel); return el ? el.textContent.replace(/[\u{E01E0}-\u{E01E5}]/gu, '') : ''; };
+        for (let k = 0; k < 8; k++) {
+          const btn = document.querySelector('#swap button');
+          lines.push(read('#say'));
+          if (!btn) break;
+          lines.push(read('#swap button'));
+          btn.click();
+        }
         const h = document.querySelectorAll('#blocks .h').length;
         const t = document.querySelectorAll('#blocks .tn').length;
         const o = document.querySelectorAll('#blocks .o').length;
-        const say = document.querySelector('#say').textContent.replace(/[\u{E01E0}-\u{E01E5}]/gu, '');
-        return { h: h, t: t, o: o, sum: h * 100 + t * 10 + o, say: say };
+        return { h: h, t: t, o: o, sum: h * 100 + t * 10 + o, say: lines.join('｜'), long: lines.filter(function (l) { return l.replace(/\s/g, '').length > 12; }) };
       }, c);
       const ans = c.nums[c.at];
       if (r.h !== c.want[0] || r.t !== c.want[1] || r.o !== c.want[2] || r.sum !== ans) {
         L.fail(c.tag + ' 積木應為 ' + c.want.join('/') + '（=' + ans + '），實際為 ' + [r.h, r.t, r.o].join('/') + '（=' + r.sum + '）');
       }
+      if (r.long.length) L.fail(c.tag + ' 提示超過 12 字：' + r.long.join('、'));
       c.say.forEach(function (sub) {
         if (r.say.indexOf(sub) < 0) L.fail(c.tag + ' 缺少提示語「' + sub + '」，實際：' + r.say);
       });

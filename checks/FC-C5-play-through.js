@@ -102,6 +102,16 @@ add('驗算小偵探', {page: 'plusnminus.html', key: 'pnmfact1', ms: 1900, max:
     done: 'document.querySelector("#doneScr").classList.contains("show")'});
 }); });
 
+/* 數到 1000 的兩種操作／認讀練習 */
+['copy', 'match'].forEach(function (kind) {
+  add('數到1000 ' + kind, {page: 'num-1000.html', ms: 500, max: 40,
+    setup: ["tap('#rKind [data-v=\"" + kind + "\"]')", "tap('#rN [data-v=\"3\"]')", "tap('#start')"],
+    step: function () { const next = document.querySelector('#act [data-act="next"]'); if (next) { tap(next); return peek('R.i'); }
+      if (peek('M.mode') === 'copy') { peek('setNum(M.target);paintMake()'); tap('#act [data-act="check"]'); } else tap('#mfb .pick[data-k="' + peek('M.target') + '"]');
+      return peek('R.i') + 0.5; },
+    done: 'document.querySelector("#doneScr").classList.contains("show")'});
+});
+
 /* 大屏：4 種遊戲 × 2 種題目 × 小組／個人／全班合作 × 各自作答／同步搶答 */
 ['race', 'stack', 'meteor', 'mole'].forEach(function (g) { ['calc', 'concept'].forEach(function (tp) { ['team', 'solo', 'coop'].forEach(function (md) { [false, true].forEach(function (same) {
   if (md === 'coop' && (same || g === 'race')) return;
