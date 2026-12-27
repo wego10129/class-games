@@ -26,6 +26,9 @@ const L = require('./lib'), G = require('./play');
       const msg = await text('#mfb'), full = /片.*條.*個/.test(msg);
       if (full !== (i === 3)) L.fail('看數字擺第 ' + i + ' 次答錯的提示層次不對（' + n + '）：' + msg);
     }
+    const look1 = await q('zy(TX.look1)');
+    if (look1.indexOf('個位') < 0 || look1.indexOf('個\u{E01E1}位') >= 0) L.fail('看數字擺個位提示應寫「個位」且標四聲 ㄍㄜˋ：' + look1);
+    if ((await text('#makeBack')).indexOf('關卡選單') < 0) L.fail('看數字擺進行中右上應顯示「回到關卡選單」');
     await q('setNum(M.target);paintMake()');
     await p.click('#act [data-act="check"]');
     main = await box('#act [data-act="next"]'); table = await box('#table');

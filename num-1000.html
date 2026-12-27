@@ -50,10 +50,10 @@ button#mHelp.qm,button#makeHelp.qm{width:44px;height:44px;border-radius:50%;bord
 .key.wide{grid-column:span 2;background:var(--hl);font-size:28px}
 .done{text-align:center;font-size:28px}
 @media (max-width:1100px){ .blocks{--u:9px;gap:8px} }
-.zones{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:stretch}
+.zones{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:16px;align-items:stretch}
 .zone{display:flex;flex-direction:column}
 .zone .go{width:100%;min-height:88px;font-size:30px;margin-top:auto;padding:4px 12px}
-.demo{display:flex;flex:1;justify-content:center;align-items:flex-end;gap:14px;margin:12px 0;--u:13px}
+.demo{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:auto 0;padding:12px 0;--u:13px}
 .zone .center{margin-top:auto;padding-top:8px}
 .zone .row{margin:6px 0;gap:10px}
 .zone .row .lab{width:4.5em}
@@ -229,7 +229,7 @@ const TX = {
   m100:'10 條「十」換 1 片「百」', m10:'10 個「一」換 1 條「十」', b100:'1 片「百」換 10 條「十」', b10:'1 條「十」換 10 個「一」',
   full:'滿 10 了，換換看！', thousand:'10 片「百」是「一千」！', sheet:'片', ask:'請擺出 {A}。', done1:'擺好了', next:'下一題 →',
   yes:'答對了！', change10:'數量對了！再把滿 10 個的換一換。', hint:'「百」{H} 片，「十」{T} 條，「一」{O} 個。',
-  match:'配國字', look100:'看看「百」位。', look10:'看看「十」位。', look1:'看看「一」位。', ask2:'哪一個是 {A}？',
+  match:'配國字', look100:'看看「百位」。', look10:'看看「十位」。', look1:'看看「個位」。', ask2:'哪一個是 {A}？',
   mh:'動手擺', mhx:'按「＋」放積木，按「－」拿走。滿 10 個可以換成大一級的 1 個，也可以拆開。',
   k1:'放積木', k1x:'按「＋」放一個，按「－」拿走一個。', k2:'換一換', k2x:'滿 10 個的時候按這裡，10 個換成 1 個。', k3:'唸唸看', k3x:'把數字遮住，先唸唸看，再翻開。', back:'← 回到上一頁', start:'開始',
   lStep:'怎麼數', s1:'一個一數', s10:'十個一數', s100:'一百一百數',
@@ -571,7 +571,7 @@ put('#goMake', TX.goMake); put('#tDo', TX.tDo); $('#demo').innerHTML = draw(1, 1
 $('#goMake').addEventListener('click', openMake);
 /* 練習做到一半要連按兩下才離開；操作台直接回去 */
 let backArm = 0;
-function disarmBack(){ clearTimeout(backArm); backArm = 0; put('#makeBack', TX.back); $('#makeBack').classList.remove('armed'); }
+function disarmBack(){ clearTimeout(backArm); backArm = 0; put('#makeBack', M.mode === 'free' ? TX.back : TX.quit); $('#makeBack').classList.remove('armed'); }
 $('#makeBack').addEventListener('click', () => {
   if (M.mode !== 'free' && !backArm){ put('#makeBack', TX.quit2); $('#makeBack').classList.add('armed'); backArm = setTimeout(disarmBack, 3000); return; }
   disarmBack(); show('pickScr');
