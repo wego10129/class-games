@@ -15,16 +15,25 @@ const SIZES = [[1180, 734], [1024, 768], [768, 1024]];
     await p.goto(srv.url + 'num-1000.html');
     await p.waitForFunction(function () { return window.__ok && window.__peek; });
 
-    // 1) 注音檢查：「一個」輕聲、「不」在四聲前變調（U+E01E1）
+    // 1) 注音檢查：「一個」「十個」輕聲、「不」在四聲前變調（U+E01E1）＋一百一百數 8 題不繞回
     const zyIssues = await p.evaluate(function () {
       const bad = [];
       const s1 = document.querySelector('#rStep [data-v="1"]').textContent;
       if (s1.indexOf('一\u{E01E1}個\u{E01E1}') < 0) bad.push('「一個一數」的「一個」沒標 ㄧˊ ˙ㄍㄜ：' + s1);
+      const s10 = document.querySelector('#rStep [data-v="10"]').textContent;
+      if (s10.indexOf('十個\u{E01E1}') < 0) bad.push('「十個一數」的「個」沒標輕聲 ˙ㄍㄜ：' + s10);
       const seqOff = document.querySelector('#rOrder [data-v="mix"]').textContent;
       if (seqOff.indexOf('不\u{E01E1}照') < 0) bad.push('「不照順序」的「不」沒變調 ㄅㄨˊ：' + seqOff);
       const hx = window.__peek('zy(TX.hx)');
       if (hx.indexOf('不\u{E01E1}會') < 0) bad.push('說明「不會的時候」的「不」沒變調 ㄅㄨˊ');
       if (hx.indexOf('一\u{E01E1}個\u{E01E1}') < 0) bad.push('說明「一個地方」的「一個」沒標 ㄧˊ ˙ㄍㄜ');
+      [1, -1].forEach(function (d) {
+        const qs = window.__peek('S.step=100;S.dir=' + d + ';S.order="seq";S.n=8;makeQs()');
+        const ans = qs.map(function (q) { return q.nums[q.at]; });
+        for (let i = 1; i < ans.length; i++) {
+          if (ans[i] - ans[i - 1] !== d * 100) { bad.push('一百一百數照順序 8 題答案沒連續（dir=' + d + '）：' + ans.join(',')); break; }
+        }
+      });
       return bad;
     });
     zyIssues.forEach(function (m) { L.fail(m); });
