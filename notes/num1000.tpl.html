@@ -61,7 +61,7 @@ button#mHelp.qm,button#makeHelp.qm{width:44px;height:44px;border-radius:50%;bord
 .col.c100{background:#DCEEFF}.col.c10{background:#FFE6CC}.col.c1{background:#F4F4F1}
 .col h2{margin:0;font-size:22px}
 .col .d{font-size:40px;font-weight:900;line-height:1;min-height:40px}
-.table .col .blocks{gap:6px;height:clamp(150px,calc(100vh - 565px),340px);overflow:hidden;align-content:flex-start;align-items:flex-start;justify-content:center}
+.table .col .blocks{gap:6px;height:clamp(136px,calc(100vh - 580px),340px);overflow:hidden;align-content:flex-start;align-items:flex-start;justify-content:center}
 .col .tens{flex-wrap:wrap;justify-content:center}
 .pm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pm button,.ex{min-height:56px;font-size:24px;border:3px solid var(--ink);border-radius:12px;background:#fff;box-shadow:2px 2px 0 var(--ink);padding:2px 6px}
@@ -145,7 +145,7 @@ button:disabled{opacity:.35;cursor:default}
 (function(){
 /* ---------- 注音（同撥時鐘的做法）---------- */
 const WORDS = {
-  '一個':'ㄧˊ ˙ㄍㄜ', '個位':'ㄍㄜˋ ㄨㄟˋ', '數字':'ㄕㄨˋ ㄗˋ', '題數':'ㄊㄧˊ ㄕㄨˋ'
+  '一個數':'ㄧˊ ˙ㄍㄜ ㄕㄨˋ', '一個':'ㄧˊ ˙ㄍㄜ', '個位':'ㄍㄜˋ ㄨㄟˋ', '數字':'ㄕㄨˋ ㄗˋ', '數量':'ㄕㄨˋ ㄌㄧㄤˋ', '題數':'ㄊㄧˊ ㄕㄨˋ'
 };
 const ZY = {
   '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '了':'˙ㄌㄜ', '亮':'ㄌㄧㄤˋ', '以':'ㄧˇ', '你':'ㄋㄧˇ', '來':'ㄌㄞˊ', '個':'˙ㄍㄜ', '候':'ㄏㄡˋ', '做':'ㄗㄨㄛˋ', '先':'ㄒㄧㄢ', '共':'ㄍㄨㄥˋ', '再':'ㄗㄞˋ', '出':'ㄔㄨ', '到':'ㄉㄠˋ', '前':'ㄑㄧㄢˊ', '十':'ㄕˊ', '卡':'ㄎㄚˇ', '去':'ㄑㄩˋ', '可':'ㄎㄜˇ', '向':'ㄒㄧㄤˋ', '單':'ㄉㄢ', '回':'ㄏㄨㄟˊ', '地':'ㄉㄧˋ', '多':'ㄉㄨㄛ', '好':'ㄏㄠˇ', '始':'ㄕˇ', '字':'ㄗˋ', '完':'ㄨㄢˊ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '少':'ㄕㄠˇ', '就':'ㄐㄧㄡˋ', '幫':'ㄅㄤ', '序':'ㄒㄩˋ', '往':'ㄨㄤˇ', '後':'ㄏㄡˋ', '怎':'ㄗㄣˇ', '想':'ㄒㄧㄤˇ', '成':'ㄔㄥˊ', '把':'ㄅㄚˇ', '拿':'ㄋㄚˊ', '按':'ㄢˋ', '掉':'ㄉㄧㄠˋ', '接':'ㄐㄧㄝ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ', '數':'ㄕㄨˇ', '方':'ㄈㄤ', '是':'ㄕˋ', '時':'ㄕˊ', '會':'ㄏㄨㄟˋ', '木':'ㄇㄨˋ', '格':'ㄍㄜˊ', '框':'ㄎㄨㄤ', '案':'ㄢˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '每':'ㄇㄟˇ', '照':'ㄓㄠˋ', '玩':'ㄨㄢˊ', '用':'ㄩㄥˋ', '略':'ㄌㄩㄝˋ', '百':'ㄅㄞˇ', '的':'˙ㄉㄜ', '看':'ㄎㄢˋ', '知':'ㄓ', '積':'ㄐㄧ', '空':'ㄎㄨㄥˋ', '第':'ㄉㄧˋ', '答':'ㄉㄚˊ', '著':'˙ㄓㄜ', '裡':'ㄌㄧˇ', '覽':'ㄌㄢˇ', '走':'ㄗㄡˇ', '這':'ㄓㄜˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '那':'ㄋㄚˋ', '開':'ㄎㄞ', '關':'ㄍㄨㄢ', '離':'ㄌㄧˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '順':'ㄕㄨㄣˋ', '題':'ㄊㄧˊ', '麼':'˙ㄇㄜ', '七':'ㄑㄧ', '三':'ㄙㄢ', '九':'ㄐㄧㄡˇ', '也':'ㄧㄝˇ', '二':'ㄦˋ', '五':'ㄨˇ', '位':'ㄨㄟˋ', '住':'ㄓㄨˋ', '全':'ㄑㄩㄢˊ', '八':'ㄅㄚ', '六':'ㄌㄧㄡˋ', '動':'ㄉㄨㄥˋ', '千':'ㄑㄧㄢ', '唸':'ㄋㄧㄢˋ', '四':'ㄙˋ', '大':'ㄉㄚˋ', '己':'ㄐㄧˇ', '手':'ㄕㄡˇ', '拆':'ㄔㄞ', '擺':'ㄅㄞˇ', '收':'ㄕㄡ', '放':'ㄈㄤˋ', '滿':'ㄇㄢˇ', '級':'ㄐㄧˊ', '翻':'ㄈㄢ', '自':'ㄗˋ', '請':'ㄑㄧㄥˇ', '起':'ㄑㄧˇ', '遮':'ㄓㄜ', '部':'ㄅㄨˋ', '量':'ㄌㄧㄤˋ', '零':'ㄌㄧㄥˊ', '哪':'ㄋㄚˇ', '國':'ㄍㄨㄛˊ', '條':'ㄊㄧㄠˊ', '片':'ㄆㄧㄢˋ', '配':'ㄆㄟˋ'
@@ -166,8 +166,15 @@ function buTone(next){
 function zy(str){
   const ch = [...String(str)], seq = [];
   for (let i = 0; i < ch.length;){
-    const w = ch.slice(i, i+2).join('');
-    if (w.length === 2 && WORDS[w]){ const py = WORDS[w].split(' '); seq.push({c:ch[i], py:py[0], fix:true}, {c:ch[i+1], py:py[1], fix:true}); i += 2; continue; }
+    let hit = 0;
+    for (const len of [3, 2]){
+      const w = ch.slice(i, i + len).join('');
+      if (w.length === len && WORDS[w]){
+        WORDS[w].split(' ').forEach((py, j) => seq.push({c:ch[i + j], py, fix:true}));
+        i += len; hit = 1; break;
+      }
+    }
+    if (hit) continue;
     const c = ch[i]; seq.push({c, py: isHan(c) ? ZY[c] || null : null}); i++;
   }
   seq.forEach((x,i) => {

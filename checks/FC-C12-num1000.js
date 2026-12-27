@@ -27,6 +27,10 @@ const SIZES = [[1180, 734], [1024, 768], [768, 1024]];
       const hx = window.__peek('zy(TX.hx)');
       if (hx.indexOf('不\u{E01E1}會') < 0) bad.push('說明「不會的時候」的「不」沒變調 ㄅㄨˊ');
       if (hx.indexOf('一\u{E01E1}個\u{E01E1}') < 0) bad.push('說明「一個地方」的「一個」沒標 ㄧˊ ˙ㄍㄜ');
+      const other = window.__peek('zy(TX.other)');
+      if (other.indexOf('一\u{E01E1}個\u{E01E1}數') < 0 || other.indexOf('數\u{E01E1}') >= 0) bad.push('「換一個數」的「數」應標四聲 ㄕㄨˋ：' + other);
+      const chg = window.__peek('zy(TX.change10)');
+      if (chg.indexOf('數\u{E01E1}量') >= 0) bad.push('「數量」的「數」應標四聲 ㄕㄨˋ：' + chg);
       [1, -1].forEach(function (d) {
         const qs = window.__peek('S.step=100;S.dir=' + d + ';S.order="seq";S.n=8;makeQs()');
         const ans = qs.map(function (q) { return q.nums[q.at]; });
@@ -68,10 +72,10 @@ const SIZES = [[1180, 734], [1024, 768], [768, 1024]];
     }
     await p.close();
 
-    // 3) 平板三尺寸：#mHelp >= 44px、最滿積木（10 百片）不橫向也不縱向溢出
+    // 3) 平板尺寸：#mHelp / #makeHelp >= 44px、動手擺積木與最滿積木不橫向也不縱向溢出
     for (const [w, h] of SIZES) {
       const pg = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true });
-      await pg.addInitScript(function () { localStorage.setItem('tour.seen', JSON.stringify({ num1000: 1 })); });
+      await pg.addInitScript(function () { localStorage.setItem('tour.seen', JSON.stringify({ num1000: 1, num1000make: 1 })); });
       await pg.goto(srv.url + 'num-1000.html');
       await pg.waitForFunction(function () { return window.__ok && window.__peek; });
       const qm = await pg.evaluate(function () {
@@ -79,6 +83,21 @@ const SIZES = [[1180, 734], [1024, 768], [768, 1024]];
         return { w: Math.round(r.width), h: Math.round(r.height) };
       });
       if (qm.w < 44 || qm.h < 44) L.fail('#mHelp 在 ' + w + '×' + h + ' 小於 44px（' + qm.w + '×' + qm.h + '）');
+
+      await pg.click('#goMake');
+      await pg.evaluate(function () { window.__peek('setNum(1000);paintMake()'); });
+      const makeLay = await pg.evaluate(function () {
+        const mh = document.querySelector('#makeHelp').getBoundingClientRect();
+        return {
+          mhW: Math.round(mh.width), mhH: Math.round(mh.height),
+          overX: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
+          overY: document.documentElement.scrollHeight - innerHeight
+        };
+      });
+      if (makeLay.mhW < 44 || makeLay.mhH < 44) L.fail('#makeHelp 在 ' + w + '×' + h + ' 小於 44px（' + makeLay.mhW + '×' + makeLay.mhH + '）');
+      if (makeLay.overX > 0) L.fail('動手擺積木在 ' + w + '×' + h + ' 出現橫向捲動（+' + makeLay.overX + 'px）');
+      if (makeLay.overY > 0) L.fail('動手擺積木在 ' + w + '×' + h + ' 縱向溢出（+' + makeLay.overY + 'px）');
+      await pg.click('#makeBack');
 
       await pg.click('#start');
       for (const [label, cmd] of [
