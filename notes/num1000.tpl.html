@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>數到 1000｜課堂遊戲</title>
+<style>
+@font-face{font-family:'NM Bpmf';src:url(data:font/woff2;base64,__FONT__) format('woff2');font-display:swap}
+.zyt{font-family:'NM Bpmf','PingFang TC',serif;font-weight:400}
+:root{--paper:#E3EDF2;--ink:#1B2836;--soft:#4C5D6E;--hl:#FFE066;--ten:#F6A04D;--hun:#8FCB7E}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;overflow-x:hidden}
+body{background:var(--paper);color:var(--ink);font-family:"PingFang TC","Heiti TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-weight:700;padding:12px}
+button{font-family:inherit;color:inherit;font-weight:900;touch-action:manipulation;cursor:pointer}
+.screen{display:none;max-width:1100px;margin:0 auto}
+.screen.show{display:block}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+h1{margin:0;font-size:30px;flex:1;min-width:0}
+.small,.opt,.btn,.key{background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink)}
+.small{min-height:52px;padding:2px 16px;font-size:20px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+.small.armed{background:#FFD3CC}
+.qm{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--hl);font-size:22px;margin-left:8px;vertical-align:middle;padding:0}
+.card{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}
+.row .lab{width:7.5em;font-size:24px}
+.opt{min-height:64px;min-width:96px;padding:4px 18px;font-size:24px}
+.opt.on{background:var(--hl);box-shadow:inset 0 0 0 3px var(--ink)}
+.btn{min-height:76px;padding:4px 44px;font-size:32px;background:var(--hl)}
+.center{text-align:center;margin-top:16px}
+.prog{font-size:20px;color:var(--soft);text-align:center}
+.seq{display:flex;justify-content:center;gap:12px;margin:8px 0}
+.num{flex:1;max-width:200px;height:104px;border:4px solid var(--ink);border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:900}
+.num.blank{background:#FFF7C2;border-style:dashed}
+.num.ok{background:#D6F2CC;border-style:solid}
+.fb{min-height:40px;font-size:26px;text-align:center}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+.board{min-height:330px}
+.board .say{font-size:22px;margin:14px 0 10px}
+.blocks{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;--u:11px}
+.h,.tn,.o{display:grid;border:1px solid var(--ink);gap:1px;background:var(--ink)}
+.h{grid-template-columns:repeat(10,calc(var(--u) - 1px));grid-auto-rows:calc(var(--u) - 1px)}
+.tn{grid-template-columns:calc(var(--u) - 1px);grid-auto-rows:calc(var(--u) - 1px)}
+.o{grid-template-columns:calc(var(--u) - 1px);grid-auto-rows:calc(var(--u) - 1px)}
+.h i{background:var(--hun)} .tn i{background:var(--ten)} .o i{background:#fff}
+.ones{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:3px}
+.tens{display:flex;gap:4px}
+.new{outline:5px solid #E5B800;outline-offset:2px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.key{height:70px;font-size:32px}
+.key.wide{grid-column:span 2;background:var(--hl);font-size:28px}
+.done{text-align:center;font-size:28px}
+@media (orientation:portrait),(max-width:760px){
+  .work{grid-template-columns:minmax(0,1fr)}
+  .kp{max-width:420px;width:100%;margin:0 auto}
+  .num{font-size:40px;height:88px}
+  .row .lab{width:100%}
+  .board{min-height:200px}
+}
+@media (max-width:520px){ .num{font-size:28px} .blocks{--u:7px} .seq{gap:6px} }
+</style>
+<script>
+/* 舊版 iPad 除錯：程式出錯或沒有執行時，畫面左下角顯示原因，方便拍照回報 */
+(function(){
+  function note(t){
+    var d = document.getElementById('diag');
+    if (!d){ d = document.createElement('div'); d.id = 'diag';
+      d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:90vw;background:#fff3f0;color:#9b1c1c;border:2px solid #9b1c1c;border-radius:8px;padding:6px 10px;font:14px/1.4 sans-serif';
+      (document.body || document.documentElement).appendChild(d); }
+    d.textContent += (d.textContent ? '／' : '') + t;
+  }
+  window.addEventListener('error', function(e){ note('錯誤：' + e.message + '（第 ' + e.lineno + ' 行）'); });
+  window.addEventListener('load', function(){ setTimeout(function(){ if (!window.__ok) note('程式沒有執行（' + navigator.userAgent.replace(/.*OS ([\d_]+).*/, 'iOS $1') + '）'); }, 1500); });
+})();
+</script>
+</head>
+<body>
+<section class="screen show" id="pickScr">
+  <div class="top"><h1><span id="tTitle"></span><button class="qm" id="mHelp" type="button" aria-label="說明">?</button></h1><a class="small" id="backCat" href="cat-num.html#num1000"></a></div>
+  <div class="card">
+    <div class="row" id="rStep"></div>
+    <div class="row" id="rDir"></div>
+    <div class="row" id="rOrder"></div>
+    <div class="row" id="rN"></div>
+  </div>
+  <div class="center"><button class="btn" id="start" type="button"></button></div>
+</section>
+
+<section class="screen" id="playScr">
+  <div class="top"><h1 id="tPlay"></h1><button class="small" id="tourBtn" type="button"></button><button class="small" id="quit" type="button"></button></div>
+  <div class="prog" id="prog"></div>
+  <div class="seq" id="seq"></div>
+  <div class="fb" id="fb"></div>
+  <div class="work">
+    <div class="card board" id="board">
+      <button class="small" id="showBlocks" type="button"></button>
+      <p class="say" id="say"></p>
+      <div class="blocks" id="blocks"></div>
+    </div>
+    <div class="kp" id="kp"></div>
+  </div>
+</section>
+
+<section class="screen" id="doneScr">
+  <div class="card done">
+    <h2 id="dTitle"></h2>
+    <p id="dScore"></p>
+    <div class="row" style="justify-content:center"><button class="btn" id="again" type="button"></button><button class="opt" id="change" type="button"></button></div>
+  </div>
+</section>
+<script src="tour.js"></script>
+<script>
+(function(){
+/* ---------- 注音（同撥時鐘的做法）---------- */
+const WORDS = {
+  '數字':'ㄕㄨˋ ㄗˋ', '題數':'ㄊㄧˊ ㄕㄨˋ'
+};
+const ZY = {
+  '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '了':'˙ㄌㄜ', '亮':'ㄌㄧㄤˋ', '以':'ㄧˇ', '你':'ㄋㄧˇ', '來':'ㄌㄞˊ', '個':'ㄍㄜˋ', '候':'ㄏㄡˋ', '做':'ㄗㄨㄛˋ', '先':'ㄒㄧㄢ', '共':'ㄍㄨㄥˋ', '再':'ㄗㄞˋ', '出':'ㄔㄨ', '到':'ㄉㄠˋ', '前':'ㄑㄧㄢˊ', '十':'ㄕˊ', '卡':'ㄎㄚˇ', '去':'ㄑㄩˋ', '可':'ㄎㄜˇ', '向':'ㄒㄧㄤˋ', '單':'ㄉㄢ', '回':'ㄏㄨㄟˊ', '地':'ㄉㄧˋ', '多':'ㄉㄨㄛ', '好':'ㄏㄠˇ', '始':'ㄕˇ', '字':'ㄗˋ', '完':'ㄨㄢˊ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '少':'ㄕㄠˇ', '就':'ㄐㄧㄡˋ', '幫':'ㄅㄤ', '序':'ㄒㄩˋ', '往':'ㄨㄤˇ', '後':'ㄏㄡˋ', '怎':'ㄗㄣˇ', '想':'ㄒㄧㄤˇ', '成':'ㄔㄥˊ', '把':'ㄅㄚˇ', '拿':'ㄋㄚˊ', '按':'ㄢˋ', '掉':'ㄉㄧㄠˋ', '接':'ㄐㄧㄝ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ', '數':'ㄕㄨˇ', '方':'ㄈㄤ', '是':'ㄕˋ', '時':'ㄕˊ', '會':'ㄏㄨㄟˋ', '木':'ㄇㄨˋ', '格':'ㄍㄜˊ', '框':'ㄎㄨㄤ', '案':'ㄢˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '每':'ㄇㄟˇ', '照':'ㄓㄠˋ', '玩':'ㄨㄢˊ', '用':'ㄩㄥˋ', '略':'ㄌㄩㄝˋ', '百':'ㄅㄞˇ', '的':'˙ㄉㄜ', '看':'ㄎㄢˋ', '知':'ㄓ', '積':'ㄐㄧ', '空':'ㄎㄨㄥˋ', '第':'ㄉㄧˋ', '答':'ㄉㄚˊ', '著':'˙ㄓㄜ', '裡':'ㄌㄧˇ', '覽':'ㄌㄢˇ', '走':'ㄗㄡˇ', '這':'ㄓㄜˋ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '那':'ㄋㄚˋ', '開':'ㄎㄞ', '關':'ㄍㄨㄢ', '離':'ㄌㄧˊ', '面':'ㄇㄧㄢˋ', '頁':'ㄧㄝˋ', '順':'ㄕㄨㄣˋ', '題':'ㄊㄧˊ', '麼':'˙ㄇㄜ'
+};
+const BPMF = __BPMF__;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isHan = ch => /[㐀-鿿]/.test(ch);
+function yiTone(next){
+  if (!next || !next.py) return 'ㄧ';
+  const p = next.py, t = p[p.length-1];
+  return t === 'ˋ' || p[0] === '˙' ? 'ㄧˊ' : 'ㄧˋ';
+}
+function zy(str){
+  const ch = [...String(str)], seq = [];
+  for (let i = 0; i < ch.length;){
+    const w = ch.slice(i, i+2).join('');
+    if (w.length === 2 && WORDS[w]){ const py = WORDS[w].split(' '); seq.push({c:ch[i], py:py[0], fix:true}, {c:ch[i+1], py:py[1], fix:true}); i += 2; continue; }
+    const c = ch[i]; seq.push({c, py: isHan(c) ? ZY[c] || null : null}); i++;
+  }
+  seq.forEach((x,i) => { if (x.c === '一' && !x.fix) x.py = yiTone(seq[i+1]); });
+  return '<span class="zyt">' + seq.map(x => {
+    if (!x.py) return esc(x.c);
+    const k = (BPMF[x.c] || []).indexOf(x.py);
+    return k > 0 ? x.c + String.fromCodePoint(0xE01E0 + k) : x.c;
+  }).join('') + '</span>';
+}
+const T = s => zy(s);
+const $ = s => document.querySelector(s);
+const put = (sel, s) => { $(sel).innerHTML = T(s); };
+
+/* ---------- 所有給孩子看的字都放這裡（建置時照這裡收注音字）---------- */
+const TX = {
+  title:'數到 1000', back:'← 回到上一頁', start:'開始',
+  lStep:'怎麼數', s1:'一個一數', s10:'十個一數', s100:'一百一百數',
+  lDir:'方向', up:'往上數', down:'往下數',
+  lOrder:'出題', seqOn:'照順序', seqOff:'不照順序',
+  lN:'題數',
+  prog:'第 {I} 題，共 {N} 題', q:'空格是多少？', ok:'好了', del:'擦掉',
+  blocks:'看積木', from:'這是 {A}。', add:'再多 1 個{U}。', sub:'拿走 1 個{U}。', result:'亮框是多出來的那一個。',
+  trade10:'10 個「一」可以換成 1 個「十」。', trade100:'10 個「十」可以換成 1 個「百」。',
+  open1:'先把 1 個「十」換成 10 個「一」。', open10:'先把 1 個「百」換成 10 個「十」。',
+  u1:'「一」', u10:'「十」', u100:'「百」',
+  w1:'再想一想！', w2:'看看積木，再想一想。', w3:'答案是 {A}，照著按。', good:'答對了！',
+  quit:'← 回到關卡選單', quit2:'再按一次離開', tourBtn:'導覽',
+  done:'做完了！', score:'{N} 題裡面，一次就答對 {K} 題。', again:'再做一次', change:'換一個',
+  skip:'略過導覽', prev:'上一步', nxt:'下一步', fin:'知道了', know:'知道了',
+  h:'怎麼玩', hx:'照順序：數字接著數下去。不照順序：每一題換一個地方開始。不會的時候，按「看積木」。',
+  c1:'接著數', c1x:'看前後的數字，空格是多少？',
+  c2:'看積木', c2x:'不會的時候按這裡，用積木幫你想。',
+  c3:'按數字', c3x:'按好數字，再按「好了」。'
+};
+const fill = (s, m) => s.replace(/\{(\w)\}/g, (_, k) => m[k]);
+
+/* ---------- 選單 ---------- */
+const S = {step:1, dir:1, order:'seq', n:4};
+const ROWS = [
+  ['#rStep', 'lStep', 'step', [[1,'s1'], [10,'s10'], [100,'s100']]],
+  ['#rDir', 'lDir', 'dir', [[1,'up'], [-1,'down']]],
+  ['#rOrder', 'lOrder', 'order', [['seq','seqOn'], ['mix','seqOff']]],
+  ['#rN', 'lN', 'n', [[3,'3'], [4,'4'], [6,'6'], [8,'8']]]
+];
+function paintPick(){
+  ROWS.forEach(([sel, lab, key, opts]) => {
+    $(sel).innerHTML = `<span class="lab">${T(TX[lab])}</span>` + opts.map(([v, t]) =>
+      `<button type="button" class="opt ${S[key] === v ? 'on' : ''}" data-v="${v}">${TX[t] ? T(TX[t]) : t}</button>`).join('');
+    $(sel).querySelectorAll('.opt').forEach((b, i) => b.addEventListener('click', () => { S[key] = opts[i][0]; paintPick(); }));
+  });
+}
+
+/* ---------- 出題：數列都落在 100～1000 ---------- */
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const LEN = 4;   /* 一排 4 個數 */
+function makeQs(){
+  const {step, dir, n} = S, qs = [];
+  const lo = 100, hi = 1000;
+  if (S.order === 'seq'){
+    /* 照順序：下一題接著上一題往後挪一格。個、十的起點放在換百的前面 */
+    let first;
+    if (step === 100) first = dir > 0 ? lo : hi;
+    else first = rnd(3, 8) * 100 - dir * step * rnd(3, 5);
+    let v = first;
+    for (let i = 0; i < n; i++){
+      if (v + dir * step * (LEN-1) > hi || v + dir * step * (LEN-1) < lo) v = first;
+      qs.push({nums: [0,1,2,3].map(k => v + dir * step * k), at: LEN - 1});
+      v += dir * step;
+    }
+  } else {
+    let last = '';
+    while (qs.length < n){
+      let v;
+      if (step === 100) v = (dir > 0 ? rnd(1, 7) : rnd(4, 10)) * 100;
+      else if (Math.random() < .7) v = rnd(2, 9) * 100 - dir * step * rnd(1, 2);   /* 多考換百的地方 */
+      else v = dir > 0 ? rnd(100 / step, (hi - 3*step) / step) * step : rnd((lo + 3*step) / step, hi / step) * step;
+      const nums = [0,1,2,3].map(k => v + dir * step * k);
+      if (nums.some(x => x < lo || x > hi)) continue;
+      const q = {nums, at: rnd(1, LEN - 1)}, key = nums.join() + q.at;
+      if (key === last) continue;
+      last = key; qs.push(q);
+    }
+  }
+  return qs;
+}
+
+/* ---------- 積木 ---------- */
+const cells = n => '<i></i>'.repeat(n);
+function draw(h, t, o, mark){
+  const one = (cls, n, isNew) => `<span class="${cls}${isNew ? ' new' : ''}">${cells(n)}</span>`;
+  let s = '';
+  for (let i = 0; i < h; i++) s += one('h', 100, mark === 100 && i === h-1);
+  if (t){ s += '<span class="tens">'; for (let i = 0; i < t; i++) s += one('tn', 10, mark === 10 && i === t-1); s += '</span>'; }
+  if (o){ s += '<span class="ones">'; for (let i = 0; i < o; i++) s += one('o', 1, mark === 1 && i === o-1); s += '</span>'; }
+  return s;
+}
+/* 用空格旁邊已經看得到的數，加（或拿走）一個單位。往上數時多的那塊有亮框；
+   拿走時不留影子，只用文字說，看得到的塊數和那個數一樣 */
+function paintBlocks(){
+  const q = Q[I], prevShown = q.at > 0;
+  const base = prevShown ? q.nums[q.at - 1] : q.nums[q.at + 1];
+  const delta = (prevShown ? 1 : -1) * S.dir;
+  let h = Math.floor(base / 100), t = Math.floor(base / 10) % 10, o = base % 10;
+  if (base === 1000){ h = 10; }
+  const u = TX['u' + S.step], lines = [fill(TX.from, {A:base})];
+  if (delta > 0){
+    if (S.step === 100) h++; else if (S.step === 10) t++; else o++;
+    lines.push(fill(TX.add, {U:u}), TX.result);
+    if (o === 10) lines.push(TX.trade10); else if (t === 10) lines.push(TX.trade100);
+    $('#blocks').innerHTML = draw(h, t, o, S.step);
+  } else {
+    if (S.step === 1 && o === 0){ if (t === 0){ h--; t = 10; } t--; o = 10; lines.push(TX.open1); }
+    if (S.step === 10 && t === 0){ h--; t = 10; lines.push(TX.open10); }
+    lines.push(fill(TX.sub, {U:u}));
+    $('#blocks').innerHTML = draw(h, t, o, 0);
+  }
+  put('#say', lines.join(''));
+}
+
+/* ---------- 作答 ---------- */
+let Q = [], I = 0, typed = '', wrong = 0, first = 0, lock = false, timer = 0;
+function show(id){ document.querySelectorAll('.screen').forEach(e => e.classList.toggle('show', e.id === id)); window.scrollTo(0, 0); }
+function paintSeq(done){
+  const q = Q[I];
+  $('#seq').innerHTML = q.nums.map((v, k) => k !== q.at ? `<div class="num">${v}</div>`
+    : `<div class="num blank${done ? ' ok' : ''}" id="blank">${done ? v : typed}</div>`).join('');
+}
+function nextQ(){
+  typed = ''; wrong = 0; lock = false;
+  put('#prog', fill(TX.prog, {I:I+1, N:Q.length}));
+  put('#fb', TX.q); put('#say', ''); $('#blocks').innerHTML = '';
+  paintSeq();
+}
+function start(){
+  clearTimeout(timer);
+  Q = makeQs(); I = 0; first = 0;
+  put('#tPlay', TX[S.dir > 0 ? 'up' : 'down'] + '：' + TX['s' + S.step]);
+  disarmQuit(); show('playScr'); nextQ();
+  Tour.auto('num1000', tourSteps(), tourOpts());
+}
+function press(k){
+  if (lock) return;
+  if (k === 'del') typed = typed.slice(0, -1);
+  else if (k === 'ok'){ if (typed) check(); return; }
+  else if (typed.length < 4) typed += k;
+  paintSeq();
+}
+function check(){
+  const q = Q[I];
+  if (+typed === q.nums[q.at]){
+    if (!wrong) first++;
+    lock = true; put('#fb', TX.good); paintSeq(true);
+    timer = setTimeout(() => { if (++I < Q.length) nextQ(); else finish(); }, 900);
+    return;
+  }
+  wrong++; typed = ''; paintSeq();
+  if (wrong === 1) put('#fb', TX.w1);
+  else if (wrong === 2){ put('#fb', TX.w2); paintBlocks(); }
+  else { put('#fb', fill(TX.w3, {A:q.nums[q.at]})); paintBlocks(); }
+}
+function finish(){
+  put('#dTitle', TX.done); put('#dScore', fill(TX.score, {N:Q.length, K:first}));
+  show('doneScr');
+}
+
+/* ---------- 說明、導覽 ---------- */
+function tourOpts(){ return {label: {skip:T(TX.skip), prev:T(TX.prev), next:T(TX.nxt), done:T(TX.fin), ok:T(TX.know)}}; }
+function tourSteps(){
+  return [
+    {el:'#seq', titleHTML:T(TX.c1), text:T(TX.c1x)},
+    {el:'#showBlocks', titleHTML:T(TX.c2), text:T(TX.c2x)},
+    {el:'#kp', titleHTML:T(TX.c3), text:T(TX.c3x)}
+  ];
+}
+
+/* ---------- 遊戲中的出口：連按兩下才離開 ---------- */
+let quitArm = 0;
+function disarmQuit(){ clearTimeout(quitArm); quitArm = 0; put('#quit', TX.quit); $('#quit').classList.remove('armed'); }
+$('#quit').addEventListener('click', () => {
+  if (!quitArm){ put('#quit', TX.quit2); $('#quit').classList.add('armed'); quitArm = setTimeout(disarmQuit, 3000); return; }
+  disarmQuit(); clearTimeout(timer); show('pickScr');
+});
+
+$('#kp').innerHTML = [1,2,3,4,5,6,7,8,9].map(d => `<button type="button" class="key" data-k="${d}">${d}</button>`).join('')
+  + `<button type="button" class="key" data-k="0">0</button><button type="button" class="key wide" data-k="ok">${T(TX.ok)}</button>`
+  + `<button type="button" class="key" data-k="del" style="grid-column:span 3">⌫ ${T(TX.del)}</button>`;
+$('#kp').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
+document.addEventListener('keydown', e => {
+  if (!$('#playScr').classList.contains('show')) return;
+  if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); else if (e.key === 'Enter'){ e.preventDefault(); press('ok'); }
+});
+put('#tTitle', TX.title); put('#backCat', TX.back); put('#start', TX.start); put('#showBlocks', TX.blocks);
+put('#tourBtn', TX.tourBtn); put('#again', TX.again); put('#change', TX.change); disarmQuit();
+$('#mHelp').addEventListener('click', () => Tour.help({titleHTML:T(TX.h), text:T(TX.hx)}, tourOpts()));
+$('#tourBtn').addEventListener('click', () => Tour.run('num1000', tourSteps(), tourOpts()));
+$('#showBlocks').addEventListener('click', paintBlocks);
+$('#start').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+$('#change').addEventListener('click', () => show('pickScr'));
+paintPick();
+window.__ok = true;
+})();
+</script>
+</body>
+</html>
