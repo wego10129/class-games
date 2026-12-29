@@ -48,3 +48,7 @@
 ## 乘法遊樂場 mul-park.html（字型 `PK Bpmf`）
 - 原始檔 `notes/mulpark.tpl.html`，給孩子看的字集中在 `TX` 和角色名字 `PN`。「一」「不」的變調直接寫在 `WORDS`（一次、一步、一頁、一塊、第一次 ㄧ、不照、不計…），新增含「一」「不」的詞要一起補。
 - 建置：`python3 notes/build_zy.py notes/mulpark.tpl.html mul-park.html <phonic_table_Z.txt> <字型.ttf>`；`ZY` 要包含 `TX`、`PN` 用到的每一個字。
+
+## 時鐘配對 time-match.html（字型 `TM Bpmf`）
+- 原始檔 `notes/timematch.tpl.html`，給孩子看的字集中在 `TX`；`ZY` 要包含 `TX` 和 `friends.js` 的 `TEXT` 用到的每一個字（FC-C16 會檢查）。電子鐘的「子」標 ㄗˇ；「一數」「再數」的「數」標 ㄕㄨˇ，題數標 ㄕㄨˋ。
+- 建置：`python3 notes/build_zy.py notes/timematch.tpl.html time-match.html <phonic_table_Z.txt> <字型.ttf>`。
