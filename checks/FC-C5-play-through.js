@@ -118,6 +118,17 @@ add('驗算小偵探', {page: 'plusnminus.html', key: 'pnmfact1', ms: 1900, max:
     done: 'document.querySelector("#doneScr").classList.contains("show")', after: 'peek("firstTry") === peek("total") - 1 ? "" : "一次就對的題數不對：" + peek("firstTry")'});
 }); });
 
+/* 過了多久：第 1 題先答錯一次，再照答案做 */
+['hour', 'min', 'after'].forEach(function (m) {
+  add('過了多久 ' + m, {page: 'time-pass.html', key: 'syups.timepass.prog', ms: 900, max: 120,
+    setup: ["tap('#gs [data-v=" + m + "]')", "tap('#goBtn')"],
+    step: function (n) { const ph = peek('phase'), t = peek('q()'), w = peek('w');
+      if (ph === 'set' && n > 1 && w < t.n) tap('#keys [data-go="' + (peek('isMin()') && t.n - w >= 5 ? 5 : 1) + '"]');
+      else { if (ph === 'ask') String(t.n).split('').forEach(function (d) { tap('#pad [data-k="' + d + '"]'); }); tap('#actBtn'); }
+      return [n, peek('qi'), ph, w]; },
+    done: 'document.querySelector("#doneScr").classList.contains("show")', after: 'peek("firstTry") === 5 ? "" : "一次就對的題數不對：" + peek("firstTry")'});
+});
+
 /* 認識數：數到 1000（一／十／百 × 往上／往下） */
 [1, 10, 100].forEach(function (st) { [1, -1].forEach(function (dr) {
   add('數到1000 ' + st + (dr > 0 ? '上' : '下'), {page: 'num-1000.html', ms: 1000, max: 60,

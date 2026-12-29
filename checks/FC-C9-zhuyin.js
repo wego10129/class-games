@@ -2,7 +2,7 @@
 //       列式練習的「和」ㄏㄢˋ、「媽媽」輕聲、「一」要變調。
 const L = require('./lib'), fs = require('fs'), path = require('path');
 const MUST = { '角色': 'ㄐㄩㄝˊ ㄙㄜˋ' };
-const NEED = [['time-read.html', '題數', 'ㄊㄧˊ ㄕㄨˋ'], ['time-check.html', '隊長', 'ㄉㄨㄟˋ ㄓㄤˇ'], ['mul-race.html', '數字', 'ㄕㄨˋ ㄗˋ']];
+const NEED = [['time-read.html', '題數', 'ㄊㄧˊ ㄕㄨˋ'], ['time-check.html', '隊長', 'ㄉㄨㄟˋ ㄓㄤˇ'], ['mul-race.html', '數字', 'ㄕㄨˋ ㄗˋ'], ['time-pass.html', '第一次', 'ㄉㄧˋ ㄧ ㄘˋ'], ['time-pass.html', '先不數', 'ㄒㄧㄢ ㄅㄨˋ ㄕㄨˇ']];
 L.walk(['.html']).forEach(function (f) {
   const s = fs.readFileSync(path.join(L.ROOT, f), 'utf8');
   Object.keys(MUST).forEach(function (w) { const m = s.match(new RegExp("'" + w + "':'([^']+)'")); if (m && m[1] !== MUST[w]) L.fail(f + '：' + w + ' 標成 ' + m[1]); });
