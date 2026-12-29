@@ -52,3 +52,8 @@
 ## 時鐘配對 time-match.html（字型 `TM Bpmf`）
 - 原始檔 `notes/timematch.tpl.html`，給孩子看的字集中在 `TX`；`ZY` 要包含 `TX` 和 `friends.js` 的 `TEXT` 用到的每一個字（FC-C16 會檢查）。電子鐘的「子」標 ㄗˇ；「一數」「再數」的「數」標 ㄕㄨˇ，題數標 ㄕㄨˋ。
 - 建置：`python3 notes/build_zy.py notes/timematch.tpl.html time-match.html <phonic_table_Z.txt> <字型.ttf>`。
+
+## 時鐘操作板 clock-board.html（字型 `CB Bpmf`）與過了多久 time-pass.html（字型 `TP Bpmf`）
+- 原始檔 `notes/clockboard.tpl.html`、`notes/timepass.tpl.html`，給孩子看的字集中在 `TX`（過了多久另含 `EV_H`、`EV_M` 與 `friends.js` 的 `TEXT`）。
+- 特別注意：`WORDS` 不可加「著數」（會搶先比對把「跟著數字」的「數字」誤標成 `ㄕㄨˇ ㄗˋ`）；「格子」在 `WORDS` 標輕聲 `ㄍㄜˊ ˙ㄗ`；「第一次」標 `ㄉㄧˋ ㄧ ㄘˋ`、「先不數」標 `ㄒㄧㄢ ㄅㄨˋ ㄕㄨˇ`。
+- 建置：`python3 notes/build_zy.py notes/clockboard.tpl.html clock-board.html <phonic_table_Z.txt> <字型.ttf>`（過了多久換成 `timepass` / `time-pass`）。

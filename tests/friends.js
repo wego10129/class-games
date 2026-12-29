@@ -15,7 +15,7 @@ add(200, true); assert.strictEqual(F.state().gold, 12); assert.strictEqual(F.sta
 F.clear(); assert.strictEqual(F.state().n, 0);
 store['syups.cg.friends'] = '壞掉的資料'; assert.strictEqual(F.state().n, 0);
 const han = new Set(Object.values(F.TEXT).join('').match(/[㐀-鿿]/g));
-for (const page of ['time-dial', 'time-read', 'time-check', 'time-match']) {
+for (const page of ['time-dial', 'time-read', 'time-check', 'time-match', 'time-pass']) {
   const html = read(page + '.html'), zy = html.match(/const ZY = \{([\s\S]*?)\};/)[1];
   assert(html.includes('src="friends.js"') && html.includes('Friends.add(') && html.includes('Friends.finish('), page + ' 沒接上收集冊');
   const miss = [...han].filter(c => !zy.includes("'" + c + "':"));
