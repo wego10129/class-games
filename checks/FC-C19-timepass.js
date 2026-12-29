@@ -42,8 +42,13 @@ const SIZES = [[1180, 734], [1024, 768], [768, 1024], [820, 1180]];
     await pg.mouse.move.apply(pg.mouse, pos(5)); await pg.mouse.down(); await pg.mouse.move.apply(pg.mouse, pos(5.6)); await pg.mouse.move.apply(pg.mouse, pos(6)); await pg.mouse.up(); ok(await R('w') === 2, '時針拖不動');
     await pg.click('#actBtn'); ok(/答對了！下午6時/.test(await fb()), '幾小時後答對沒過：' + await fb());
     await pg.click('#quit'); ok(await pg.isVisible('#playScr'), '離開只按一下就走了'); await fits('離開中'); await pg.click('#quit'); ok(await pg.isVisible('#menuScr'), '離開按兩下回不去選單');
-    if (z[0] === 1180) { const m = await R(`(() => { for (let i = 0; i < 4000; i++) for (const m of MODES){ const a = makeSet(m); if (a.length !== 6 || new Set(a.map(x => x.e)).size !== 6) return m + ' 題數或事情重複';
-        for (const x of a){ const e = x.s + x.n * (m === 'min' ? 1 : 60); if (!(x.n >= 1) || (m === 'min' ? Math.floor(x.s / 60) !== Math.floor(e / 60) || (x.n > 5 && x.n % 5 === 1) : x.s % 60 || (x.s < 720 ? e > 720 : e >= 1440 || x.s > 1380))) return m + ' ' + JSON.stringify(x); } } return ''; })()`); ok(!m, '出題不對：' + m); }
+    const zyBad = await R(`(() => { const c = T(TX.count), g = T(TX.t2); if (c.includes('數\u{E01E1}字')) return '數字被標成 ㄕㄨˇ ㄗˋ'; if (!g.includes('格' + '子\u{E01E1}')) return '格子沒有標輕聲 ˙ㄗ'; return ''; })()`); ok(!zyBad, zyBad);
+    if (z[0] === 1180) {
+      await R('err = {first: 2, count: 1}; finish()');
+      ok(await pg.locator('#dTeach .tg.w').count() === 1 && await pg.locator('#dTeach .once').count() === 1, '老師卡片沒有把錯 1 次放小字、2 次以上出標籤');
+      const m = await R(`(() => { for (let i = 0; i < 4000; i++) for (const m of MODES){ const a = makeSet(m); if (a.length !== 6 || new Set(a.map(x => x.e)).size !== 6) return m + ' 題數或事情重複';
+        for (const x of a){ const e = x.s + x.n * (m === 'min' ? 1 : 60); if (!(x.n >= 1) || (m === 'min' ? Math.floor(x.s / 60) !== Math.floor(e / 60) || (x.n > 5 && x.n % 5 === 1) : x.s % 60 || (x.s < 720 ? e > 720 : e >= 1440 || x.s > 1380))) return m + ' ' + JSON.stringify(x); } } return ''; })()`); ok(!m, '出題不對：' + m);
+    }
     await pg.close();
   }));
   await b.close(); srv.close(); L.finish('FC-C19', '過了多久的塗色、提示、出題和版面（' + SIZES.length + ' 種尺寸）');

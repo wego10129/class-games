@@ -23,7 +23,7 @@ const SIZES = [[1180, 734], [1024, 768], [768, 1024], [820, 1180]];
     const fits = await pg.evaluate(function () { return [...document.querySelectorAll('button,a.small,.card')].filter(function (e) { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1 || e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 4); }).map(function (e) { return e.id || e.textContent.slice(0, 10); }); });
     ok(!fits.length, '超出畫面：' + fits.join('、'));
     const box = await pg.locator('#dial svg').boundingBox(); ok(Math.min(box.width, box.height) >= 380, '鐘面太小：' + Math.round(Math.min(box.width, box.height)));
-    ok(await pg.evaluate(function () { return [...document.querySelectorAll('.key')].every(function (e) { return e.offsetHeight >= 44; }); }), '按鈕不到 44px');
+    ok(await pg.evaluate(function () { return [...document.querySelectorAll('button,a.small')].every(function (e) { const r = e.getBoundingClientRect(); return !r.width || (r.width >= 44 && r.height >= 44); }); }), '按鈕（含小問號）不到 44×44px');
     await R('tot = 50, paint()'); const k = Math.min(box.width, box.height) / 472, pos = function (m, r) { const a = m * 6 * Math.PI / 180; return [box.x + box.width / 2 + r * k * Math.sin(a), box.y + box.height / 2 - r * k * Math.cos(a)]; };
     const drag = async function (f, t) { await pg.mouse.move.apply(pg.mouse, pos(f, 125)); await pg.mouse.down(); for (let m = f; f < t ? m <= t : m >= t; m += f < t ? 4 : -4) await pg.mouse.move.apply(pg.mouse, pos(m, 125)); await pg.mouse.up(); return R('tot'); };
     ok(await drag(50, 70) === 70, '分針往前繞過 12，時針沒有進 1 時'); ok(await drag(10, -10) === 50, '分針往回繞過 12，時針沒有退 1 時');
