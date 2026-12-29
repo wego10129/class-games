@@ -41,6 +41,17 @@ R(2, 9).forEach(function (n) { add('乘法運動會 ' + n, {page: 'mul-race.html
     after: 'peek("R.n") === 10 ? "" : "不是 10 題就結束"'});
 }); }); });
 
+/* 同積煙火：兩種題組；每題先點錯一張，再找齊、放煙火 */
+[0, 1].forEach(function (h) {
+  add('乘法遊樂場 hanabi 題組' + h, {page: 'mul-park.html', key: 'syups.mulpark.v1', ms: 400, max: 90,
+    setup: ["tap('.g[data-g=hanabi]')", "tap('[data-h=\"" + h + "\"]')", "tap('#goBtn')"],
+    step: function () { const R = peek('R'); if (!R || R.over) return 0; const c = R.cur;
+      if (!tap('#hbNext') && !tap('#hbFire')) { const bad = R.n === 0 && !c.miss, i = c.cards.findIndex(function (x, k) { return !document.querySelector('.cd1[data-i="' + k + '"]').disabled && (x.a * x.b === c.ans) !== bad; }); tap('.cd1[data-i="' + i + '"]'); }
+      return [R.n, c.miss, c.got.length, !!c.fired]; },
+    done: 'document.querySelector("#doneScr").classList.contains("show")',
+    after: 'peek("R.n") === 6 && Object.keys(peek("P.s")).join() === (peek("H") ? "hanabi|2345689" : "hanabi|2458") ? "" : "不是 6 題就結束，或沒有蓋章"'});
+});
+
 /* 工廠：湊十 5 級、乘法 5 級、除法 5 級，收集到全部卡片 */
 const draw = ["tap('#goStart')", "(peek('finishDraw()'), 1)"];
 R(1, 5).forEach(function (lv) {
