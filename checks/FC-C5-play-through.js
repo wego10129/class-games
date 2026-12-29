@@ -29,6 +29,19 @@ R(2, 9).forEach(function (n) { add('乘法運動會 ' + n, {page: 'mul-race.html
   step: function (i) { if (!peek('running')) return 0; const a = peek('N * (qi + 1)') + (i < 9 && peek('qi') === 0 && !peek('wrongQ') ? 1 : 0); String(a).split('').forEach(function (d) { tap('.key[data-d="' + d + '"]'); }); tap('#okBtn'); return [peek('qi'), i]; },
   done: 'document.querySelector("#doneScr").classList.contains("show")'}); });
 
+/* 乘法遊樂場：4 種玩法 × 照順序／不照順序 × 慢慢玩／10 題計時／60 秒；第一題先答錯 */
+['race', 'stack', 'meteor', 'mole'].forEach(function (g) { ['seq', 'rand'].forEach(function (o) { ['slow', 'ten', 'sixty'].forEach(function (m) {
+  if (g === 'mole' && m === 'sixty') return;   // 打地鼠沒有 60 秒
+  add('乘法遊樂場 ' + [g, o, m].join(' '), {page: 'mul-park.html', key: 'syups.mulpark.v1', ms: 1200, max: 90,
+    setup: ["tap('.g[data-g=" + g + "]')", "tap('[data-m=" + m + "]')", "tap('[data-o=" + o + "]')", o === 'seq' ? "tap('[data-t=\"7\"]')" : "tap('[data-t=all]')", "tap('#goBtn')"],
+    step: function () { const R = peek('R'); if (!R || R.lock || R.over) return 0; const c = R.cur, bad = R.n === 0 && !c.miss;
+      if (R.g === 'mole') tap([...document.querySelectorAll('.mole')].find(function (e) { return (+e.dataset.v === c.ans) !== bad; }));
+      else { String(bad ? c.ans - 1 : c.ans).split('').forEach(function (d) { tap('.key[data-k="' + d + '"]'); }); tap('.key[data-k=ok]'); }
+      return [R.n, c.miss]; },
+    done: 'document.querySelector("#doneScr").classList.contains("show")',
+    after: m === 'sixty' ? 'peek("R.n") > 0 ? "" : "60 秒一題都沒算到"' : 'peek("R.n") === 10 ? "" : "不是 10 題就結束"'});
+}); }); });
+
 /* 工廠：湊十 5 級、乘法 5 級、除法 5 級，收集到全部卡片 */
 const draw = ["tap('#goStart')", "(peek('finishDraw()'), 1)"];
 R(1, 5).forEach(function (lv) {

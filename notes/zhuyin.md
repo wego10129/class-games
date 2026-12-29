@@ -44,3 +44,7 @@
 
 ## 數到 1000 num-1000.html（字型 `NM Bpmf`）
 - 原始檔 `notes/num1000.tpl.html`，做法同撥時鐘；`WORDS` 含 `數字`、`題數`、`一個`（`ㄧˊ ˙ㄍㄜ`），`zy()` 同時處理「一」與「不」（四聲前變調 ㄅㄨˊ）。建置：`python3 notes/build_zy.py notes/num1000.tpl.html num-1000.html <phonic_table_Z.txt> <字型.ttf>`。
+
+## 乘法遊樂場 mul-park.html（字型 `PK Bpmf`）
+- 原始檔 `notes/mulpark.tpl.html`，給孩子看的字集中在 `TX` 和角色名字 `PN`。「一」「不」的變調直接寫在 `WORDS`（一次、一步、一頁、一塊、第一次 ㄧ、不照、不計…），新增含「一」「不」的詞要一起補。
+- 建置：`python3 notes/build_zy.py notes/mulpark.tpl.html mul-park.html <phonic_table_Z.txt> <字型.ttf>`；`ZY` 要包含 `TX`、`PN` 用到的每一個字。
