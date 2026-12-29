@@ -7,12 +7,13 @@
 <title>乘法遊樂場｜課堂遊戲</title>
 <style>
 /*
-乘法遊樂場 v1.1（2026-12-29：賽跑改成跳過欄架、打地鼠沒有 60 秒、題目順序和計時分成兩排）：大屏「雙人挑戰」的單人版，四種玩法共用一組設定。
+乘法遊樂場 v1.2（2026-12-29：10 題計時拿金銀銅牌、慢慢玩蓋章、拿掉 60 秒）：大屏「雙人挑戰」的單人版，四種玩法共用一組設定。
 玩法：race 賽跑、stack 疊疊樂、meteor 流星雨、mole 打地鼠。出題：seq 照順序（一次練一個乘法，×1～×10）、rand 不照順序（可選好幾個）。
-怎麼玩：slow 慢慢玩（10 題、不計時，停 12 秒自動給提示）、ten 10 題計時、sixty 60 秒（打地鼠沒有）。
-答錯不扣命、不扣時間：第 1 次「再想一想」、第 2 次連加提示、第 3 次說答案。地鼠不會自己下去。沒有獎牌（老師 12-26：獎牌先拿掉）。
+怎麼玩：slow 慢慢玩（10 題、不計時，停 12 秒自動給提示）、ten 10 題計時。以前存過 60 秒（sixty）的平板，自動改成 10 題計時。
+獎牌：只有「照順序＋10 題計時」，每種玩法、每個乘法各一面，從最快秒數算出來（不另外存）；秒數 MEDAL 是估值，看孩子實際秒數再調。慢慢玩：玩完蓋章。
+答錯不扣命、不扣時間：第 1 次「再想一想」、第 2 次連加提示、第 3 次說答案。地鼠不會自己下去。
 角色：park-pals.js 的 6 隻；孩子在別頁畫過自己的角色（syups.cg.hero）就先用自己的。
-紀錄（只在這台平板，不存姓名）：syups.mulpark.v1 ＝ {who, g, o, m, t:[乘法], b:{'玩法|出題|模式|乘法': 最快秒數或最多題數}}。
+紀錄（只在這台平板，不存姓名）：syups.mulpark.v1 ＝ {who, g, o, m, t:[乘法], b:{'玩法|出題|模式|乘法': 最快秒數}, s:{'玩法|乘法': 蓋章次數}}（s 是 v1.2 加的，舊紀錄照樣讀得到）。
 原始檔 notes/mulpark.tpl.html，建置見 notes/zhuyin.md。
 */
 /* 注音：Bpmf Zihi Kai Std（ButTaiwan bpmfvs 規格，SIL OFL 1.1），只保留這一頁用到的字 */
@@ -47,6 +48,8 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 .g strong{display:block;font-size:29px;line-height:1.3;padding-top:5px}
 .g small{display:block;font-size:18px;color:var(--soft);line-height:1.4;padding-bottom:7px}
 .g[aria-pressed=true]{outline:7px solid #FFB800;background:var(--hl)}
+.bd{position:absolute;right:6px;top:6px;display:flex;align-items:center;gap:2px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:2px 7px;font-family:var(--num);font-size:22px;font-weight:900;line-height:1.2}.bd svg{width:34px;height:34px}
+.num{position:relative}.num .aw{position:absolute;right:-9px;top:-11px;width:30px;height:30px}
 .panel{background:rgba(255,255,255,.96);border:4px solid var(--ink);border-radius:20px;box-shadow:4px 5px 0 var(--ink);padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:11px 14px;align-items:center}
 .panel .go{grid-column:2;grid-row:1/4;height:130px;min-width:170px;font-size:31px}
 .panel .b{padding-left:9px;padding-right:9px}
@@ -120,6 +123,7 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 @keyframes squash{30%{transform:scale(1.25,.45)}60%{transform:scale(1.1,.6)}100%{transform:translateY(115%)}}
 @keyframes beat{50%{transform:scale(1.12)}}
 @keyframes whack{0%{transform:rotate(35deg)}45%{transform:rotate(48deg)}75%{transform:rotate(-38deg)}100%{transform:rotate(-34deg);opacity:0}}
+@keyframes stampin{from{transform:scale(2.4) rotate(-20deg);opacity:0}}
 @keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(220deg);opacity:0}}
 /* 蓋住畫面：暫停、倒數、選夥伴 */
 .ov{position:fixed;inset:0;z-index:40;background:rgba(27,40,54,.62);display:grid;place-items:center;padding:16px}
@@ -135,6 +139,8 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 /* 結果 */
 .done{margin:auto;width:min(760px,100%);text-align:center;background:#fff;border:4px solid var(--ink);border-radius:26px;box-shadow:6px 7px 0 var(--ink);padding:18px 26px 22px;display:grid;gap:12px;justify-items:center}
 .done h2{margin:0;font-size:40px;line-height:1.3}
+.hero{display:flex;gap:26px;align-items:center;justify-content:center}
+#dAw{text-align:center;font-size:24px;line-height:1.4}#dAw .aw{width:clamp(110px,19vh,150px);height:clamp(110px,19vh,150px);margin:0 auto}#dAw.new .aw{animation:stampin .5s cubic-bezier(.3,1.5,.5,1)}
 #dMe{width:clamp(130px,24vh,190px)}#dMe .pal,#dMe img{width:100%;height:auto;animation:bob .7s ease-in-out infinite}
 .big{font-size:30px;line-height:1.4}.msg{font-size:22px;color:var(--soft);line-height:1.5}
 .see{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:21px}
@@ -196,7 +202,7 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
   </div>
 </section>
 <section class="screen" id="doneScr">
-  <div class="done"><h2 id="dT"></h2><div id="dMe"></div><div class="big" id="dBig"></div><div class="msg" id="dMsg"></div><div class="see" id="dSee"></div>
+  <div class="done"><h2 id="dT"></h2><div class="hero"><div id="dMe"></div><div id="dAw"></div></div><div class="big" id="dBig"></div><div class="msg" id="dMsg"></div><div class="see" id="dSee"></div>
     <div class="row"><button class="b go" id="again" type="button"></button><button class="b" id="change" type="button"></button></div></div>
 </section>
 <div id="ov"></div>
@@ -206,9 +212,10 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 (function(){
 /* ---------- 注音（做法見 notes/zhuyin.md）---------- */
 const WORDS = {
+  '銅牌':'ㄊㄨㄥˊ ㄆㄞˊ', '銀牌':'ㄧㄣˊ ㄆㄞˊ', '金牌':'ㄐㄧㄣ ㄆㄞˊ', '獎牌':'ㄐㄧㄤˇ ㄆㄞˊ', '一面':'ㄧˊ ㄇㄧㄢˋ',
   '乘法':'ㄔㄥˊ ㄈㄚˇ', '第一次':'ㄉㄧˋ ㄧ ㄘˋ', '一步':'ㄧˊ ㄅㄨˋ', '一頁':'ㄧˊ ㄧㄝˋ', '夥伴':'ㄏㄨㄛˇ ㄅㄢˋ', '一樣':'ㄧˊ ㄧㄤˋ', '一次':'ㄧˊ ㄘˋ', '一塊':'ㄧˊ ㄎㄨㄞˋ', '一種':'ㄧˋ ㄓㄨㄥˇ', '一個':'ㄧˊ ˙ㄍㄜ', '不照':'ㄅㄨˊ ㄓㄠˋ', '不計':'ㄅㄨˊ ㄐㄧˋ', '要不要':'ㄧㄠˋ ㄅㄨˊ ㄧㄠˋ', '不會':'ㄅㄨˊ ㄏㄨㄟˋ', '想一想':'ㄒㄧㄤˇ ㄧˋ ㄒㄧㄤˇ', '比一比':'ㄅㄧˇ ㄧˋ ㄅㄧˇ'
 };
-const ZY = {'一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '丟':'ㄉㄧㄡ', '中':'ㄓㄨㄥ', '久':'ㄐㄧㄡˇ', '乘':'ㄔㄥˊ', '了':'˙ㄌㄜ', '以':'ㄧˇ', '份':'ㄈㄣˋ', '伴':'ㄅㄢˋ', '你':'ㄋㄧˇ', '個':'˙ㄍㄜ', '停':'ㄊㄧㄥˊ', '全':'ㄑㄩㄢˊ', '兩':'ㄌㄧㄤˇ', '再':'ㄗㄞˋ', '出':'ㄔㄨ', '到':'ㄉㄠˋ', '前':'ㄑㄧㄢˊ', '加':'ㄐㄧㄚ', '可':'ㄎㄜˇ', '和':'ㄏㄢˋ', '咚':'ㄉㄨㄥ', '哪':'ㄋㄚˇ', '嗎':'˙ㄇㄚ', '四':'ㄙˋ', '回':'ㄏㄨㄟˊ', '地':'ㄉㄧˋ', '場':'ㄔㄤˇ', '塊':'ㄎㄨㄞˋ', '多':'ㄉㄨㄛ', '夥':'ㄏㄨㄛˇ', '好':'ㄏㄠˇ', '始':'ㄕˇ', '完':'ㄨㄢˊ', '定':'ㄉㄧㄥˋ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '就':'ㄐㄧㄡˋ', '己':'ㄐㄧˇ', '幾':'ㄐㄧˇ', '序':'ㄒㄩˋ', '往':'ㄨㄤˇ', '很':'ㄏㄣˇ', '快':'ㄎㄨㄞˋ', '想':'ㄒㄧㄤˇ', '慢':'ㄇㄢˋ', '成':'ㄔㄥˊ', '我':'ㄨㄛˇ', '或':'ㄏㄨㄛˋ', '打':'ㄉㄚˇ', '按':'ㄢˋ', '捲':'ㄐㄩㄢˇ', '掉':'ㄉㄧㄠˋ', '提':'ㄊㄧˊ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ', '敲':'ㄑㄧㄠ', '旗':'ㄑㄧˊ', '星':'ㄒㄧㄥ', '是':'ㄕˋ', '時':'ㄕˊ', '暫':'ㄓㄢˋ', '最':'ㄗㄨㄟˋ', '會':'ㄏㄨㄟˋ', '有':'ㄧㄡˇ', '案':'ㄢˋ', '樂':'ㄌㄜˋ', '樣':'ㄧㄤˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '比':'ㄅㄧˇ', '法':'ㄈㄚˇ', '流':'ㄌㄧㄡˊ', '照':'ㄓㄠˋ', '爆':'ㄅㄠˋ', '玩':'ㄨㄢˊ', '用':'ㄩㄥˋ', '略':'ㄌㄩㄝˋ', '畫':'ㄏㄨㄚˋ', '疊':'ㄉㄧㄝˊ', '的':'˙ㄉㄜ', '目':'ㄇㄨˋ', '看':'ㄎㄢˋ', '知':'ㄓ', '確':'ㄑㄩㄝˋ', '示':'ㄕˋ', '秒':'ㄇㄧㄠˇ', '種':'ㄓㄨㄥˇ', '第':'ㄉㄧˋ', '答':'ㄉㄚˊ', '算':'ㄙㄨㄢˋ', '紀':'ㄐㄧˋ', '練':'ㄌㄧㄢˋ', '繼':'ㄐㄧˋ', '續':'ㄒㄩˋ', '自':'ㄗˋ', '要':'ㄧㄠˋ', '覽':'ㄌㄢˇ', '計':'ㄐㄧˋ', '賽':'ㄙㄞˋ', '跑':'ㄆㄠˇ', '遊':'ㄧㄡˊ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '還':'ㄏㄞˊ', '都':'ㄉㄡ', '錄':'ㄌㄨˋ', '錯':'ㄘㄨㄛˋ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ', '離':'ㄌㄧˊ', '雨':'ㄩˇ', '頁':'ㄧㄝˋ', '順':'ㄕㄨㄣˋ', '題':'ㄊㄧˊ', '飄':'ㄆㄧㄠ', '鼠':'ㄕㄨˇ'};
+const ZY = {'內':'ㄋㄟˋ', '已':'ㄧˇ', '拿':'ㄋㄚˊ', '棒':'ㄅㄤˋ', '牌':'ㄆㄞˊ', '獎':'ㄐㄧㄤˇ', '章':'ㄓㄤ', '經':'ㄐㄧㄥ', '能':'ㄋㄥˊ', '蓋':'ㄍㄞˋ', '金':'ㄐㄧㄣ', '銀':'ㄧㄣˊ', '銅':'ㄊㄨㄥˊ', '面':'ㄇㄧㄢˋ', '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '丟':'ㄉㄧㄡ', '中':'ㄓㄨㄥ', '久':'ㄐㄧㄡˇ', '乘':'ㄔㄥˊ', '了':'˙ㄌㄜ', '以':'ㄧˇ', '份':'ㄈㄣˋ', '伴':'ㄅㄢˋ', '你':'ㄋㄧˇ', '個':'˙ㄍㄜ', '停':'ㄊㄧㄥˊ', '全':'ㄑㄩㄢˊ', '兩':'ㄌㄧㄤˇ', '再':'ㄗㄞˋ', '出':'ㄔㄨ', '到':'ㄉㄠˋ', '前':'ㄑㄧㄢˊ', '加':'ㄐㄧㄚ', '可':'ㄎㄜˇ', '和':'ㄏㄢˋ', '咚':'ㄉㄨㄥ', '哪':'ㄋㄚˇ', '嗎':'˙ㄇㄚ', '四':'ㄙˋ', '回':'ㄏㄨㄟˊ', '地':'ㄉㄧˋ', '場':'ㄔㄤˇ', '塊':'ㄎㄨㄞˋ', '多':'ㄉㄨㄛ', '夥':'ㄏㄨㄛˇ', '好':'ㄏㄠˇ', '始':'ㄕˇ', '完':'ㄨㄢˊ', '定':'ㄉㄧㄥˋ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '就':'ㄐㄧㄡˋ', '己':'ㄐㄧˇ', '幾':'ㄐㄧˇ', '序':'ㄒㄩˋ', '往':'ㄨㄤˇ', '很':'ㄏㄣˇ', '快':'ㄎㄨㄞˋ', '想':'ㄒㄧㄤˇ', '慢':'ㄇㄢˋ', '成':'ㄔㄥˊ', '我':'ㄨㄛˇ', '或':'ㄏㄨㄛˋ', '打':'ㄉㄚˇ', '按':'ㄢˋ', '捲':'ㄐㄩㄢˇ', '掉':'ㄉㄧㄠˋ', '提':'ㄊㄧˊ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ', '敲':'ㄑㄧㄠ', '旗':'ㄑㄧˊ', '星':'ㄒㄧㄥ', '是':'ㄕˋ', '時':'ㄕˊ', '暫':'ㄓㄢˋ', '最':'ㄗㄨㄟˋ', '會':'ㄏㄨㄟˋ', '有':'ㄧㄡˇ', '案':'ㄢˋ', '樂':'ㄌㄜˋ', '樣':'ㄧㄤˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '比':'ㄅㄧˇ', '法':'ㄈㄚˇ', '流':'ㄌㄧㄡˊ', '照':'ㄓㄠˋ', '爆':'ㄅㄠˋ', '玩':'ㄨㄢˊ', '用':'ㄩㄥˋ', '略':'ㄌㄩㄝˋ', '畫':'ㄏㄨㄚˋ', '疊':'ㄉㄧㄝˊ', '的':'˙ㄉㄜ', '目':'ㄇㄨˋ', '看':'ㄎㄢˋ', '知':'ㄓ', '確':'ㄑㄩㄝˋ', '示':'ㄕˋ', '秒':'ㄇㄧㄠˇ', '種':'ㄓㄨㄥˇ', '第':'ㄉㄧˋ', '答':'ㄉㄚˊ', '算':'ㄙㄨㄢˋ', '紀':'ㄐㄧˋ', '練':'ㄌㄧㄢˋ', '繼':'ㄐㄧˋ', '續':'ㄒㄩˋ', '自':'ㄗˋ', '要':'ㄧㄠˋ', '覽':'ㄌㄢˇ', '計':'ㄐㄧˋ', '賽':'ㄙㄞˋ', '跑':'ㄆㄠˇ', '遊':'ㄧㄡˊ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '還':'ㄏㄞˊ', '都':'ㄉㄡ', '錄':'ㄌㄨˋ', '錯':'ㄘㄨㄛˋ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ', '離':'ㄌㄧˊ', '雨':'ㄩˇ', '頁':'ㄧㄝˋ', '順':'ㄕㄨㄣˋ', '題':'ㄊㄧˊ', '飄':'ㄆㄧㄠ', '鼠':'ㄕㄨˇ'};
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const isHan = ch => /[㐀-鿿]/.test(ch);
@@ -234,14 +241,15 @@ const TX = {
   title:'乘法遊樂場', back:'← 回到上一頁', tour:'導覽', pal:'換夥伴', palT:'選一個夥伴', mine:'我畫的',
   race:'賽跑', stack:'疊疊樂', meteor:'流星雨', mole:'打地鼠',
   raceD:'答對往前跑', stackD:'答對疊一塊', meteorD:'答對打流星', moleD:'敲出答案',
-  lbT:'練哪個乘法', lbO:'題目順序', lbM:'要計時嗎', all:'全選', seq:'照順序', rand:'不照順序', slow:'慢慢玩', ten:'{10} 題計時', sixty:'{60} 秒', go:'開始',
-  slowT:'慢慢玩', slowX:'{10} 題，不計時。想很久，或是錯兩次，就會有提示。',
-  m1:'選玩法', m1x:'四種玩法，題目都一樣是乘法。', m2:'選乘法', m2x:'想練哪一個，就按哪一個。', mo:'題目順序', mox:'照順序：一次練一個。不照順序：可以選好幾個。', m3:'要不要計時', m3x:'想慢慢算，就選慢慢玩。想和自己比，就選計時。',
+  lbT:'練哪個乘法', lbO:'題目順序', lbM:'要計時嗎', all:'全選', seq:'照順序', rand:'不照順序', slow:'慢慢玩', ten:'{10} 題計時', go:'開始',
+  helpT:'蓋章和獎牌', helpS:'慢慢玩：不計時，玩完就蓋章。', helpH:'想很久，或是錯兩次，就會有提示。', helpM:'照順序，再選 {10} 題計時，就能拿獎牌。', helpN:'{A} 的乘法：', in:'{S} 秒內',
+  mname:['', '銅牌', '銀牌', '金牌'], gotM:'拿到{M}了！', nextM:'下一面是{M}，{S} 秒內', needM:'{S} 秒內，就能拿銅牌', topM:'最棒的金牌！', stamp:'蓋章！', stampN:'已經蓋了 {N} 個章',
+  m1:'選玩法', m1x:'四種玩法，題目都一樣是乘法。', m2:'選乘法', m2x:'想練哪一個，就按哪一個。', mo:'題目順序', mox:'照順序：一次練一個。不照順序：可以選好幾個。', m3:'要不要計時', m3x:'想慢慢算，就選慢慢玩，玩完會蓋章。想和自己比，就選計時，可以拿獎牌。',
   skip:'略過導覽', prev:'上一步', nxt:'下一步', fin:'開始玩', know:'知道了',
   ok:'確定', del:'擦掉', pause:'暫停', paused:'暫停中', res:'繼續玩', quit:'離開', quit2:'再按一次離開', start:'開始！',
   w1:'再想一想！', h1:'{A×1} 是 {1} 份 {A}', h2:'{A×P} 是 {R}，再加 {A}', w3:'答案是 {R}', w3m:'答案是 {R}，敲敲看', yes:'答對了！',
-  fin10:'完成了！', time:'時間到！', got:'答對 {N} 題', sec:'用了 {S} 秒', once:'{K} 題一次就答對',
-  first:'第一次紀錄，下次和自己比一比', fast:'比上次最快的還快 {D} 秒！', more:'比上次最多的還多 {D} 題！', best:'你最快是 {B} 秒', bestN:'你最多答對 {B} 題', same:'和最好的紀錄一樣！',
+  fin10:'完成了！', got:'答對 {N} 題', sec:'用了 {S} 秒', once:'{K} 題一次就答對',
+  first:'第一次紀錄，下次和自己比一比', fast:'比上次最快的還快 {D} 秒！', best:'你最快是 {B} 秒', same:'和最好的紀錄一樣！',
   see:'再看一次', again:'再玩一次', change:'換一種玩'
 };
 const PN = {pop:'爆爆', snail:'捲捲', dino:'旗旗', jelly:'飄飄', octo:'丟丟', drum:'咚咚'};
@@ -259,20 +267,23 @@ function beep(f, at, len, type){
 }
 const good = () => [660, 880].forEach((f, i) => beep(f, i * .09));
 /* ---------- 紀錄（只在這台平板）---------- */
-const KEY = 'syups.mulpark.v1', GAMES = ['race', 'stack', 'meteor', 'mole'], NS = [2,3,4,5,6,7,8,9];
+const KEY = 'syups.mulpark.v1', GAMES = ['race', 'stack', 'meteor', 'mole'], NS = [2,3,4,5,6,7,8,9], MODES = ['slow', 'ten'];
+const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const P = (() => {
   let d = null; try{ d = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
   if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
   const t = Array.isArray(d.t) ? NS.filter(n => d.t.includes(n)) : [], is = (v, L, x) => L.includes(v) ? v : x;
   const o = is(d.o, ['seq', 'rand'], 'seq');
-  return {who: typeof d.who === 'string' ? d.who : '', g: is(d.g, GAMES, 'race'), o, m: is(d.m, ['slow', 'ten', 'sixty'], 'slow'),
-    t: t.length ? (o === 'seq' ? [t[0]] : t) : [2], b: d.b && typeof d.b === 'object' && !Array.isArray(d.b) ? d.b : {}};
+  return {who: typeof d.who === 'string' ? d.who : '', g: is(d.g, GAMES, 'race'), o, m: is(d.m, MODES, d.m === 'sixty' ? 'ten' : 'slow'),
+    t: t.length ? (o === 'seq' ? [t[0]] : t) : [2], b: obj(d.b), s: obj(d.s)};
 })();
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} }
-/* 打地鼠沒有 60 秒（老師 2026-12-29）；換回別的玩法時，原本選的 60 秒還在 */
-const modesOf = g => g === 'mole' ? ['slow', 'ten'] : ['slow', 'ten', 'sixty'];
-const mode = () => modesOf(P.g).includes(P.m) ? P.m : 'ten';
-const bestKey = () => [P.g, P.o, mode(), P.t.join('')].join('|');
+const bestKey = () => [P.g, P.o, P.m, P.t.join('')].join('|');
+/* 獎牌秒數（估值，沿用乘法運動會，還沒有孩子的實際資料）：[銅, 銀, 金] */
+const MEDAL = {2:[70,50,30], 5:[70,50,30], 3:[90,65,40], 4:[90,65,40], 6:[110,80,55], 7:[110,80,55], 8:[110,80,55], 9:[110,80,55]};
+const medalOf = (n, sec) => typeof sec === 'number' ? MEDAL[n].filter(x => sec <= x).length : 0;
+const myMedal = (g, n) => medalOf(n, P.b[[g, 'seq', 'ten', n].join('|')]);
+const stamps = k => +P.s[k] > 0 ? +P.s[k] : 0;
 const fmt = x => (Math.round(x * 10) / 10).toFixed(1);
 /* ---------- 夥伴 ---------- */
 const drawn = () => { try{ const u = localStorage.getItem('syups.cg.hero'); return u && /^data:image\//.test(u) ? u : ''; }catch(e){ return ''; } };
@@ -298,6 +309,10 @@ const BACK = {
   meteor:`<defs><linearGradient id="skyG" x2="0" y2="1"><stop stop-color="#1B2A5E"/><stop offset=".6" stop-color="#7A4A8C"/><stop offset="1" stop-color="#F59E5B"/></linearGradient></defs><rect width="800" height="600" fill="url(#skyG)"/>${stars(800, 360, 60)}<path d="M690 60a46 46 0 1 0 40 76 40 40 0 0 1-40-76z" fill="#FFE9A8" ${ST}/>${city(800, 372, '#4B3478')}${city(800, 412, '#33265C')}<path d="M0 510Q200 484 400 500T800 494V600H0z" fill="#4E9A4A" ${ST}/><path d="M60 552l8-14 8 14M250 566l8-14 8 14M580 560l8-14 8 14M720 548l8-14 8 14" stroke="#2F6E37" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   mole:`<rect width="800" height="600" fill="#A5DBFF"/>${cloud(300, 26, .8)}${cloud(590, 60, .7)}<path d="M0 210L150 90l120 90L430 70l150 120 90-60 130 90v60H0z" fill="#8CCB74" ${ST}/><path d="M0 200Q200 180 400 196T800 188V600H0z" fill="#5DB14F" ${ST}/><g stroke="#3F8A3A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">${range(14).map(i => `<path d="M${(i * 137) % 780 + 10} ${250 + (i * 83) % 330}l7-13 7 13"/>`).join('')}</g>${range(9).map(i => { const x = (i * 211) % 760 + 20, y = 240 + (i * 97) % 340; return `<g fill="${['#fff', '#FFE066', '#FFB3C7'][i % 3]}" stroke="${K}" stroke-width="2"><circle cx="${x - 6}" cy="${y}" r="5"/><circle cx="${x + 6}" cy="${y}" r="5"/><circle cx="${x}" cy="${y - 6}" r="5"/><circle cx="${x}" cy="${y + 6}" r="5"/></g><circle cx="${x}" cy="${y}" r="4" fill="#F59E0B"/>`; }).join('')}`
 };
+/* 獎牌（星星 1、2、3 顆＝銅、銀、金，不只靠顏色分）和印章 */
+const STAR = (x, y, z) => `<path transform="translate(${x} ${y}) scale(${z})" d="M0-10L2.9-4 9.5-3.1 4.8 1.5 5.9 8.1 0 5-5.9 8.1-4.8 1.5-9.5-3.1-2.9-4z" fill="${K}"/>`;
+const medalPic = m => `<svg class="aw" viewBox="0 0 100 100" aria-hidden="true"><path d="M26 4h20l12 34H40zM74 4H54L42 38h18z" fill="#3B8BEA" ${ST}/><circle cx="50" cy="64" r="31" fill="${['', '#E0985C', '#DDE4EC', '#FFC93C'][m]}" ${ST}/>${[[[50, 64, 1.7]], [[38, 64, 1.1], [62, 64, 1.1]], [[50, 52, 1], [37, 73, 1], [63, 73, 1]]][m - 1].map(a => STAR(...a)).join('')}</svg>`;
+const STAMP = `<svg class="aw" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-12 50 50)" fill="none" stroke="#D6353B" stroke-width="6" stroke-linecap="round"><circle cx="50" cy="50" r="44" fill="#FFF1F0"/><circle cx="50" cy="50" r="34" stroke-width="3"/><path d="M38 40v5M62 40v5M34 57q16 17 32 0"/></g></svg>`;
 const G1 = (x, y, s, h, r) => `<g transform="translate(${x} ${y}) rotate(${r || 0}) scale(${s})">${h}</g>`;
 const LAB = (x, y, t, f, w) => `<rect x="${x}" y="${y}" width="${w || 92}" height="50" rx="12" fill="${f || '#fff'}" ${ST}/><text x="${x + (w || 92) / 2}" y="${y + 37}" text-anchor="middle" font-size="36" font-weight="900" font-family="ui-rounded,'Arial Rounded MT Bold',sans-serif" fill="${K}">${t}</text>`;
 const strip = s => s.replace(/<\/?svg[^>]*>/g, '');
@@ -318,15 +333,19 @@ $('#bg').innerHTML = `<rect width="1180" height="734" fill="#A9E0FF"/>${cloud(43
 /* ---------- 選單 ---------- */
 const btn = (k, v, on, html, cls) => `<button class="b ${cls || ''}" type="button" data-${k}="${v}" aria-pressed="${on}">${html}</button>`;
 function menu(){
-  $('#games').innerHTML = GAMES.map(g => `<button class="g" type="button" data-g="${g}" aria-pressed="${P.g === g}">${cardPic(g)}<strong>${T(TX[g])}</strong><small>${T(TX[g + 'D'])}</small></button>`).join('');
+  $('#games').innerHTML = GAMES.map(g => `<button class="g" type="button" data-g="${g}" aria-pressed="${P.g === g}">${cardPic(g)}<strong>${T(TX[g])}</strong><small>${T(TX[g + 'D'])}</small><span class="bd" hidden></span></button>`).join('');
   $('#palPic').innerHTML = picOf(who(), 'n');
   opts();
 }
 function opts(){
-  document.querySelectorAll('.g').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === P.g));
-  $('#nums').innerHTML = NS.map(n => btn('t', n, P.t.includes(n), n, 'num')).join('') + btn('t', 'all', P.t.length === NS.length, T(TX.all));
+  const slow = P.m === 'slow', seq = P.o === 'seq';   /* 慢慢玩：看蓋章；照順序＋計時：看獎牌 */
+  document.querySelectorAll('.g').forEach(b => { const g = b.dataset.g, d = b.querySelector('.bd'); b.setAttribute('aria-pressed', g === P.g);
+    const n = slow ? Object.keys(P.s).filter(k => k.split('|')[0] === g).reduce((a, k) => a + stamps(k), 0) : seq ? myMedal(g, P.t[0]) : 0;
+    d.hidden = !n; d.innerHTML = !n ? '' : slow ? STAMP + n : medalPic(n); });
+  const aw = n => slow ? (stamps(P.g + '|' + n) ? STAMP : '') : seq && myMedal(P.g, n) ? medalPic(myMedal(P.g, n)) : '';
+  $('#nums').innerHTML = NS.map(n => btn('t', n, P.t.includes(n), n + aw(n), 'num')).join('') + btn('t', 'all', P.t.length === NS.length, T(TX.all));
   $('#ords').innerHTML = ['seq', 'rand'].map(o => btn('o', o, P.o === o, T(TX[o]))).join('');
-  $('#modes').innerHTML = modesOf(P.g).map(m => btn('m', m, mode() === m, T(TX[m]))).join('');
+  $('#modes').innerHTML = MODES.map(m => btn('m', m, P.m === m, T(TX[m]))).join('');
 }
 $('#games').addEventListener('click', e => { const b = e.target.closest('.g'); if (!b) return; P.g = b.dataset.g; beep(600); opts(); save(); });
 $('.panel').addEventListener('click', e => {
@@ -371,7 +390,7 @@ let R = null, tick = 0, last = 0;
 const show = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id));
 const later = (f, ms) => { const r = R; setTimeout(() => { if (R === r && !r.over) f(); }, ms); };
 function start(){
-  R = {g:P.g, m:mode(), pool:[], cur:null, n:0, once:0, miss:[], t:0, typed:'', lock:true, paused:false, over:false};
+  R = {g:P.g, m:P.m, pool:[], cur:null, n:0, once:0, miss:[], t:0, typed:'', lock:true, paused:false, over:false};
   document.body.classList.toggle('is-mole', R.g === 'mole');
   put('#tGame', TX[R.g]); $('#scene').className = 'scene sc-' + R.g; disarm();
   $('#scene').innerHTML = `<svg class="back" viewBox="0 0 800 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${BACK[R.g]}</svg><div id="act"></div><div class="me" id="me"></div>`;
@@ -395,12 +414,11 @@ function loop(){
   R.t += dt;
   if (R.m === 'slow' && !R.lock){ R.cur.idle += dt; if (R.cur.idle >= 12 && R.cur.shown < 1) hint(); }
   hud();
-  if (R.m === 'sixty' && R.t >= 60) finish();
 }
 function hud(){
-  $('#hud').hidden = R.m === 'slow'; $('#dots').hidden = R.m === 'sixty';
-  $('#hud').textContent = R.m === 'sixty' ? Math.max(0, Math.ceil(60 - R.t)) : fmt(R.t);
-  if (R.m !== 'sixty' && $('#dots').dataset.n !== String(R.n)) { $('#dots').dataset.n = R.n; $('#dots').innerHTML = range(10).map(i => `<i class="${i < R.n ? 'on' : ''}"></i>`).join(''); }
+  $('#hud').hidden = R.m === 'slow';
+  $('#hud').textContent = fmt(R.t);
+  if ($('#dots').dataset.n !== String(R.n)) { $('#dots').dataset.n = R.n; $('#dots').innerHTML = range(10).map(i => `<i class="${i < R.n ? 'on' : ''}"></i>`).join(''); }
 }
 function fb(s){ $('#fb').className = 'fb' + (s ? ' on' : ''); $('#fb').innerHTML = s ? `<span>${T(s)}</span>` : ''; }
 function box(c){ const b = $('#box'); b.className = 'box'; void b.offsetWidth; b.className = 'box ' + (c || ''); b.textContent = R.g === 'mole' ? (c === 'ok' ? R.cur.ans : '?') : R.typed; }
@@ -425,12 +443,12 @@ function wrong(){
 function right(){
   const q = R.cur; R.lock = true; R.n++; if (!q.miss && !q.shown) R.once++; else if (!R.miss.some(x => x.a === q.a && x.b === q.b)) R.miss.push(q);
   good(); box('ok'); fb(TX.yes); mood('happy'); jump('hop'); hud(); win(q);
-  later(() => { if (R.m !== 'sixty' && R.n >= 10) finish(); else ask(); }, R.g === 'stack' ? 800 : 1000);
+  later(() => { if (R.n >= 10) finish(); else ask(); }, R.g === 'stack' ? 800 : 1000);
 }
 /* 每種玩法答對時的樣子 */
 const GAP = 50;   /* 一格的寬度（場景的 %），和 CSS 的 .seg 一樣 */
 function seg(i){   /* 第 i 格：一個欄架（從 0 算）、一位場邊的夥伴；第 10 題後面是終點 */
-  const end = R.m !== 'sixty' && i >= 10;
+  const end = i >= 10;
   $('#world').insertAdjacentHTML('beforeend', `<div class="seg" style="left:${20 + i * GAP}%">${end ? (i === 10 ? GOAL : '') : `<div class="hd"><b>?</b>${HURDLE}</div>`}${Pals.svg(R.fans[i % R.fans.length], 'happy')}</div>`);
 }
 const JIT = [0, 7, -6, 4, -8, 5, -3, 8, -5, 2], TOP = 6;
@@ -507,15 +525,20 @@ function toMenu(){ disarm(); if (R) R.over = true; R = null; clearInterval(tick)
 /* ---------- 結果：只和自己比 ---------- */
 function finish(){
   if (R.over) return; R.over = true; clearInterval(tick); disarm();
-  const timed = R.m === 'ten', num = N => `{${N}}`, k = bestKey(), old = typeof P.b[k] === 'number' ? P.b[k] : null, now = timed ? Math.round(R.t * 10) / 10 : R.n;
-  let msg = '';
-  if (R.m !== 'slow' && (timed || now > 0)){
-    const better = old === null || (timed ? now < old : now > old);
-    msg = old === null ? TX.first : now === old ? TX.same : better ? (timed ? TX.fast : TX.more).replace('{D}', num(timed ? fmt(old - now) : now - old)) : (timed ? TX.best : TX.bestN).replace('{B}', num(timed ? fmt(old) : old));
-    if (better) P.b[k] = now;
-  }
+  const timed = R.m === 'ten', num = N => `{${N}}`, k = bestKey(), old = typeof P.b[k] === 'number' ? P.b[k] : null, now = Math.round(R.t * 10) / 10;
+  let msg = '', pic = '', cap = '', isNew = false;
+  if (timed){
+    msg = old === null ? TX.first : now === old ? TX.same : now < old ? TX.fast.replace('{D}', num(fmt(old - now))) : TX.best.replace('{B}', num(fmt(old)));
+    const n = P.t[0], was = medalOf(n, old);
+    if (old === null || now < old) P.b[k] = now;
+    if (P.o === 'seq'){
+      const m = medalOf(n, P.b[k]); isNew = m > was; pic = m ? medalPic(m) : '';
+      cap = isNew ? TX.gotM.replace('{M}', TX.mname[m]) : m === 3 ? TX.topM : (m ? TX.nextM.replace('{M}', TX.mname[m + 1]) : TX.needM).replace('{S}', num(MEDAL[n][m]));
+    }
+  } else { const c = R.g + '|' + P.t.join(''); P.s[c] = stamps(c) + 1; pic = STAMP; isNew = true; cap = P.s[c] > 1 ? TX.stampN.replace('{N}', num(P.s[c])) : TX.stamp; }
   save();
-  put('#dT', R.m === 'sixty' ? TX.time : TX.fin10); $('#dMe').innerHTML = picOf(who(), 'happy');
+  put('#dT', TX.fin10); $('#dMe').innerHTML = picOf(who(), 'happy');
+  $('#dAw').hidden = !cap; $('#dAw').className = isNew ? 'new' : ''; $('#dAw').innerHTML = pic + T(cap);
   put('#dBig', TX.got.replace('{N}', num(R.n)) + (timed ? '，' + TX.sec.replace('{S}', num(fmt(R.t))) : ''));
   $('#dMsg').innerHTML = (R.once ? T(TX.once.replace('{K}', num(R.once))) : '') + (msg ? (R.once ? '<br>' : '') + T(msg) : '');
   $('#dSee').innerHTML = R.miss.length ? T(TX.see) + R.miss.slice(0, 5).map(q => `<span class="e">${q.a}×${q.b}=${q.ans}</span>`).join('') : '';
@@ -538,7 +561,10 @@ const tourSteps = () => [
   {el:'#rowO', tap:'[data-o]', titleHTML:T(TX.mo), text:T(TX.mox)},
   {el:'#rowM', tap:'[data-m]', titleHTML:T(TX.m3), text:T(TX.m3x)}];
 $('#tourBtn').addEventListener('click', () => Tour.run('mulpark', tourSteps(), tourOpts()));
-$('#slowHelp').addEventListener('click', () => Tour.help({titleHTML:T(TX.slowT), text:T(TX.slowX)}, tourOpts()));
+$('#slowHelp').addEventListener('click', () => {
+  const n = P.t[0], row = `<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:6px">${[1, 2, 3].map(m => `<span style="text-align:center"><span style="display:block;width:56px;margin:0 auto">${medalPic(m)}</span>${T(TX.mname[m])}<br>${T(TX.in.replace('{S}', `{${MEDAL[n][m - 1]}}`))}</span>`).join('')}</div>`;
+  Tour.help({titleHTML:T(TX.helpT), text:[TX.helpS, TX.helpH, TX.helpM].map(T).join('<br>') + '<br>' + T(TX.helpN.replace('{A}', `{${n}}`)) + row}, tourOpts());
+});
 put('#tTitle', TX.title); put('#back', TX.back); put('#tourBtn', TX.tour); put('#palTx', TX.pal); put('#lbT', TX.lbT); put('#lbO', TX.lbO); put('#lbM', TX.lbM); put('#goBtn', TX.go);
 put('#pauseBtn', TX.pause); put('#again', TX.again); put('#change', TX.change);
 menu(); Tour.auto('mulpark', tourSteps(), tourOpts());
