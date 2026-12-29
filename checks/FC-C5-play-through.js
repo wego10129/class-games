@@ -31,6 +31,7 @@ R(2, 9).forEach(function (n) { add('乘法運動會 ' + n, {page: 'mul-race.html
 
 /* 乘法遊樂場：4 種玩法 × 照順序／不照順序 × 慢慢玩／10 題計時／60 秒；第一題先答錯 */
 ['race', 'stack', 'meteor', 'mole'].forEach(function (g) { ['seq', 'rand'].forEach(function (o) { ['slow', 'ten', 'sixty'].forEach(function (m) {
+  if (g === 'mole' && m === 'sixty') return;   // 打地鼠沒有 60 秒
   add('乘法遊樂場 ' + [g, o, m].join(' '), {page: 'mul-park.html', key: 'syups.mulpark.v1', ms: 1200, max: 90,
     setup: ["tap('.g[data-g=" + g + "]')", "tap('[data-m=" + m + "]')", "tap('[data-o=" + o + "]')", o === 'seq' ? "tap('[data-t=\"7\"]')" : "tap('[data-t=all]')", "tap('#goBtn')"],
     step: function () { const R = peek('R'); if (!R || R.lock || R.over) return 0; const c = R.cur, bad = R.n === 0 && !c.miss;
