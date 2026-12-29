@@ -279,8 +279,8 @@ const P = (() => {
 })();
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} }
 const bestKey = () => [P.g, P.o, P.m, P.t.join('')].join('|');
-/* 獎牌秒數（估值，沿用乘法運動會，還沒有孩子的實際資料）：[銅, 銀, 金] */
-const MEDAL = {2:[70,50,30], 5:[70,50,30], 3:[90,65,40], 4:[90,65,40], 6:[110,80,55], 7:[110,80,55], 8:[110,80,55], 9:[110,80,55]};
+/* 獎牌秒數（估值，還沒有孩子的實際資料）：[銅, 銀, 金]。乘法運動會的秒數各加 10 秒，因為這裡每題答對的動畫約 1 秒也算進時間（老師 2026-12-29） */
+const MEDAL = {2:[80,60,40], 5:[80,60,40], 3:[100,75,50], 4:[100,75,50], 6:[120,90,65], 7:[120,90,65], 8:[120,90,65], 9:[120,90,65]};
 const medalOf = (n, sec) => typeof sec === 'number' ? MEDAL[n].filter(x => sec <= x).length : 0;
 const myMedal = (g, n) => medalOf(n, P.b[[g, 'seq', 'ten', n].join('|')]);
 const stamps = k => +P.s[k] > 0 ? +P.s[k] : 0;
