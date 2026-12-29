@@ -107,6 +107,18 @@ add('驗算小偵探', {page: 'plusnminus.html', key: 'pnmfact1', ms: 1900, max:
     step: eval('n => { const st = peek("stage"), c = peek("claim"), z = peek("qs[qi]"); if (st === "judge") tap(\'[data-j="\' + (c.bad ? "no" : "ok") + \'"]\'); else if (st === "where") tap(\'[data-w="\' + (c.h !== z.h && c.m !== z.m ? "both" : c.h !== z.h ? "h" : "m") + \'"]\'); else if (st === "done") tap("#next2"); else { ' + type + ' } return [peek("qi"), st, peek("step"), peek("locked"), n]; }'), done: 'document.querySelector("#doneScr").classList.contains("show")'});
 });
 
+/* 時鐘配對：連連看（電子鐘／幾時幾分／兩種都連）、看電子鐘撥時鐘、找幾點多，各 3 級；第一題先答錯 */
+[1, 2, 3].forEach(function (lv) { ['link dig', 'link txt', 'link all', 'dial dig', 'more dig'].forEach(function (k) { const a = k.split(' ');
+  add('時鐘配對 ' + k + ' 第' + lv + '級', {page: 'time-match.html', key: 'syups.timematch.prog', ms: 300, max: 80,
+    setup: ["tap('#gs [data-v=" + a[0] + "]')", a[0] === 'link' ? "tap('#rowW [data-v=" + a[1] + "]')" : '1', "tap('#rowL [data-v=\"" + lv + "\"]')", "tap('#goBtn')"],
+    step: function (n) { const m = peek('P.mode'), q = peek('qs[qi]'); if (peek('locked')) { tap('#actBtn'); return [n]; }
+      if (m === 'dial') { if (n > 1) peek('tot = qs[qi].h % 12 * 60 + qs[qi].m; paintDial()'); tap('#actBtn'); }
+      else if (m === 'more') tap('.c[data-i="' + q.set.findIndex(function (c) { return (c.h === q.h && c.m > 0) === (n > 1); }) + '"]');
+      else { const o = Object.keys(peek('left')).find(function (x) { return peek('left')[x]; }), c = 'c' + (n === 1 ? (+o[1] + 1) % 3 : o[1]); peek('setSel(null)'); peek('touch("' + c + '")'); peek('touch("' + o + '")'); }
+      return [n, peek('qi')]; },
+    done: 'document.querySelector("#doneScr").classList.contains("show")', after: 'peek("firstTry") === peek("total") - 1 ? "" : "一次就對的題數不對：" + peek("firstTry")'});
+}); });
+
 /* 認識數：數到 1000（一／十／百 × 往上／往下） */
 [1, 10, 100].forEach(function (st) { [1, -1].forEach(function (dr) {
   add('數到1000 ' + st + (dr > 0 ? '上' : '下'), {page: 'num-1000.html', ms: 1000, max: 60,
