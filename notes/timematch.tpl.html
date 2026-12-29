@@ -38,7 +38,7 @@ svg{display:block}
 .btn:active,.small:active,.g:active,.seg button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .prog{font-size:clamp(16px,2.6vmin,21px);color:var(--soft);white-space:nowrap}
 /* 選單 */
-.menu{flex:1;display:flex;flex-direction:column;justify-content:safe center;gap:clamp(10px,2.2vh,20px);max-width:1080px;width:100%;margin:0 auto}
+.menu{display:flex;flex-direction:column;gap:clamp(10px,2.2vh,20px);max-width:1080px;width:100%;margin:auto}
 .gs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .g{background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:5px 5px 0 var(--ink);padding:0 0 8px;overflow:hidden;display:flex;flex-direction:column;align-items:center;font-size:clamp(20px,3.6vmin,28px)}
 .g svg{width:100%;aspect-ratio:8/5;max-height:28vh;border-bottom:4px solid var(--ink);margin-bottom:6px}
@@ -104,7 +104,8 @@ svg{display:block}
 .tg.g0{background:#DFF5D6;border-color:#5CB43A}.tg.w{background:#FFF1C7;border-color:#E9A93B}
 .once{font-size:14px;color:var(--soft)}
 @media (orientation:portrait){
-  .top h1{font-size:clamp(20px,3.5vmin,30px)}#playScr .small{font-size:16px;padding:4px 10px}
+  .top h1{font-size:clamp(20px,3.5vmin,30px)}
+  #playScr .top{gap:6px}#playScr .top h1{font-size:clamp(18px,2.8vmin,24px)}#playScr .prog{font-size:15px}#playScr .small{font-size:15px;padding:4px 8px}
   .gs{gap:12px}
   .set{flex-direction:column;align-items:stretch;gap:6px}.set>b{text-align:left;width:auto}
   .dialrow{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:18px}
@@ -251,7 +252,7 @@ const BAR = {a:[8,0,34,9], b:[41,8,9,38], c:[41,54,9,38], d:[8,91,34,9], e:[0,54
 function digi(q){
   const one = (d, x, k) => [...SEG[d]].map(s => { const b = BAR[s]; return `<rect class="${k}" x="${x + b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" rx="3"/>`; }).join('');
   const h = String(q.h), m = String(q.m).padStart(2, '0');
-  return '<svg class="dg" viewBox="' + (h.length > 1 ? '36 0 228' : '58 0 210') + ' 100" aria-hidden="true">' + (h.length > 1 ? one(1, 0, 'h') : '') + one(+h[h.length - 1], 62, 'h') +
+  return '<svg class="dg" viewBox="' + (h.length > 1 ? '36 0 232' : '58 0 210') + ' 100" aria-hidden="true">' + (h.length > 1 ? one(1, 0, 'h') : '') + one(+h[h.length - 1], 62, 'h') +
     '<rect class="k" x="126" y="26" width="11" height="12" rx="3"/><rect class="k" x="126" y="62" width="11" height="12" rx="3"/>' + one(+m[0], 152, 'm') + one(+m[1], 214, 'm') + '</svg>';
 }
 const timeStr = q => `{${q.h}} ${TX.hh}` + (q.m ? ` {${q.m}} ${TX.mm}` : '');
@@ -364,6 +365,7 @@ function wires(bad, tip){
   w.innerHTML = s + d;
 }
 window.addEventListener('resize', () => wires());
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => wires());
 const done1 = k => k[0] === 'c' ? Object.keys(left).every(x => x[1] !== k[1] || !left[x]) : !left[k];
 function setSel(k){ sel = k; $$('.c').forEach(e => e.classList.toggle('sel', e.dataset.k === k)); }
 function touch(k){
@@ -408,7 +410,7 @@ function drop(e){
 window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
 $('#stage').addEventListener('click', e => {
   const c = e.target.closest('.c'); if (!c) return;
-  if (P.mode === 'more') pickMore(c); else if (Date.now() - noClick > 60) touch(c.dataset.k);
+  if (P.mode === 'more') pickMore(c); else if (Date.now() - noClick > 350) touch(c.dataset.k);
 });
 
 /* ---------- 看電子鐘撥時鐘 ---------- */
@@ -520,7 +522,7 @@ put('#tTitle', TX.title); put('#backCat', TX.back); put('#goBtn', TX.go); put('#
 
 /* 老師用：連點標題 5 下才出現「清除」，連按兩下才清 */
 let tapN = 0, tapT = 0, clr = 0;
-$('#tTitle').addEventListener('click', () => { tapN++; clearTimeout(tapT); tapT = setTimeout(() => { tapN = 0; }, 2500); if (tapN >= 5) $('#adm').hidden = false; });
+$('#tTitle').addEventListener('click', () => { tapN++; clearTimeout(tapT); tapT = setTimeout(() => { tapN = 0; }, 2500); if (tapN >= 5){ tapN = 0; $('#adm').hidden = false; } });
 $('#adm').addEventListener('click', e => {
   const b = e.currentTarget, t = '老師用：清除這台的時鐘配對紀錄（連按兩下）';
   if (!clr){ b.textContent = '再按一次才會清除'; b.classList.add('armed'); clr = setTimeout(() => { clr = 0; b.textContent = t; b.classList.remove('armed'); }, 3000); return; }
