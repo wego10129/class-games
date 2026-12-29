@@ -30,7 +30,13 @@ const SIZES = [[1180, 734], [1024, 768], [768, 1024], [820, 1180]];
     for (let i = 0; i < 2; i++) { await pg.click('.key[data-k="1"]'); await pg.click('.key[data-k=ok]'); await pg.clock.runFor(200); }
     ok(/6×1.*6.*再.*加.*6/.test(await pg.textContent('#fb')), '第 2 題的連加提示不對'); await pg.click('#quitBtn'); await pg.click('#quitBtn');
     await pg.click('.g[data-g=race]'); await pg.click('#goBtn'); await pg.clock.runFor(13000); ok(/on/.test(await pg.getAttribute('#fb', 'class')), '慢慢玩停 12 秒沒有出現提示');
-    await pg.click('#pauseBtn'); const t0 = await R('R.t'); await pg.clock.runFor(5000); ok(await R('R.t') === t0, '暫停時時間還在走'); await pg.click('#resume');
+    await pg.click('#pauseBtn'); const t0 = await R('R.t'); await pg.clock.runFor(5000); ok(await R('R.t') === t0, '暫停時時間還在走');
+    await pg.click('#resume'); ok(await R('R.cd') === true && (await pg.textContent('#ov .cd')).trim() === '3', '暫停回來沒有倒數 3 秒');
+    await pg.clock.runFor(2500); ok(await R('R.cd') === true && await R('R.t') === t0, '倒數 3 秒還沒結束就開始計時');
+    await pg.clock.runFor(1000); ok(await R('R.cd') === false, '倒數 3 秒後沒有恢復作答');
+    await pg.click('#quitBtn'); await pg.click('#quitBtn');
+    await pg.click('.g[data-g=stack]'); await pg.click('[data-m=ten]'); await pg.click('#goBtn'); await pg.clock.runFor(2500);
+    await pg.evaluate(function () { document.querySelector('#hud').textContent = '123.4'; }); await pg.click('#quitBtn'); await fits('疊疊樂十題計時離開中');
     await pg.close();
   }));
   await b.close(); srv.close(); L.finish('FC-C14', '乘法遊樂場的提示、暫停、離開和版面（' + SIZES.length + ' 種尺寸）');

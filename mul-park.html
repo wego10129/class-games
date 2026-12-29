@@ -141,7 +141,9 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 .see span.e{font-family:var(--num);font-weight:900;font-size:24px;background:#FFF1C7;border:3px solid #E9A93B;border-radius:12px;padding:2px 12px}
 .row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}.row .b{min-height:64px;font-size:25px;padding:2px 24px}.row .go{font-size:28px;min-width:0}
 @media (orientation:portrait){
-  .games{gap:10px}.g .pic{height:clamp(180px,24vh,300px)}.top{gap:9px}h1{font-size:26px;padding:2px 12px}.top .b{font-size:18px;padding:2px 8px}.g strong{font-size:25px}.g small{font-size:16px}
+  .screen{padding-left:16px;padding-right:16px}
+  .games{gap:10px}.g .pic{height:clamp(180px,24vh,300px)}.top{gap:6px}h1{font-size:25px;padding:2px 10px}.top .b{font-size:18px;padding:2px 8px}.g strong{font-size:25px}.g small{font-size:16px}
+  .dots{gap:3px}.dots i{width:14px;height:14px}.hud{font-size:22px;padding:4px 10px}
   .play{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(260px,1fr) auto auto;grid-template-areas:'s' 'q' 'k'}
   .is-mole .play{grid-template-areas:'q' 's';grid-template-rows:auto minmax(0,1fr)}
   .kp{grid-template-columns:repeat(6,1fr)}
@@ -380,11 +382,11 @@ function start(){
   clearInterval(tick); last = Date.now(); tick = setInterval(loop, 100);
   if (R.m === 'slow'){ R.lock = false; beep(800); } else countdown(3);
 }
-function countdown(c){
+function countdown(c, solid, ms){
   const r = R; R.lock = true; R.cd = true;
   const step = () => { if (R !== r) return;
-    if (c > 0){ $('#ov').innerHTML = `<div class="ov"><div class="cd">${c}</div></div>`; beep(500); c--; setTimeout(step, 700); }
-    else { $('#ov').innerHTML = ''; beep(820); R.cd = false; R.lock = false; } };
+    if (c > 0){ $('#ov').innerHTML = `<div class="ov${solid ? ' solid' : ''}"><div class="cd">${c}</div></div>`; beep(500); c--; setTimeout(step, ms || 700); }
+    else { $('#ov').innerHTML = ''; beep(820); R.cd = false; R.lock = false; last = Date.now(); } };
   step();
 }
 function loop(){
@@ -486,9 +488,11 @@ document.addEventListener('keydown', e => {
 });
 /* 暫停：蓋住題目，時間停住；離開：連按兩下 */
 function pause(on){
-  if (!R || R.over || R.cd) return; R.paused = on; last = Date.now();
-  $('#ov').innerHTML = on ? `<div class="ov solid"><div class="card"><div style="width:130px;margin:0 auto 8px">${picOf(who(), 'n')}</div><h2 style="margin-inline:0">${T(TX.paused)}</h2><button class="b go" type="button" id="resume">${T(TX.res)}</button></div></div>` : '';
-  if (on){ $('#resume').addEventListener('click', () => pause(false)); $('#resume').focus(); }
+  if (!R || R.over || R.cd || on === R.paused) return; R.paused = on; last = Date.now();
+  if (on){
+    $('#ov').innerHTML = `<div class="ov solid"><div class="card"><div style="width:130px;margin:0 auto 8px">${picOf(who(), 'n')}</div><h2 style="margin-inline:0">${T(TX.paused)}</h2><button class="b go" type="button" id="resume">${T(TX.res)}</button></div></div>`;
+    $('#resume').addEventListener('click', () => pause(false)); $('#resume').focus();
+  } else countdown(3, true, 1000);
 }
 $('#pauseBtn').addEventListener('click', () => pause(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden && R && !R.paused) pause(true); });
