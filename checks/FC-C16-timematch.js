@@ -42,7 +42,8 @@ const SIZES = [[1180, 734], [1024, 768], [768, 1024], [820, 1180]];
     await pg.click('#quit'); ok(await pg.isVisible('#playScr'), '離開只按一下就走了'); await fits('幾點多離開中'); await pg.click('#quit'); ok(await pg.isVisible('#menuScr'), '離開按兩下回不去選單');
     if (z[0] === 1180) { const m = await R(`(() => { for (let n = 0; n < 6000; n++) { const lv = n % 3 + 1, h = n % 12 + 1, t = trio(h, lv), x = moreQ(h, lv), s = a => a.map(q => q.h + ':' + q.m);
         if (t.length !== 3 || new Set(s(t)).size !== 3 || t.some(q => q.m > 59 || q.h < 1 || q.h > 12 || !okLv(q, lv))) return '連連看 ' + lv + ' ' + s(t);
-        if (x.set.length !== 3 || new Set(s(x.set)).size !== 3 || x.set.filter(q => q.h === h && q.m > 0).length !== 1 || x.set.some(q => q.m > 59 || !okLv(q, lv))) return '幾點多 ' + lv + ' ' + h + '｜' + s(x.set); } return ''; })()`);
+        const ans = x.set.find(q => q.h === h && q.m > 0);
+        if (x.set.length !== 3 || new Set(s(x.set)).size !== 3 || x.set.filter(q => q.h === h && q.m > 0).length !== 1 || x.set.some(q => q.m > 59 || !okLv(q, lv)) || (ans.m < 5 && x.set.some(q => q.h === h && q.m === 0))) return '幾點多 ' + lv + ' ' + h + '｜' + s(x.set); } return ''; })()`);
       ok(!m, '出題不對：' + m); }
     await pg.close();
   }));

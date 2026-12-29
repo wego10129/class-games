@@ -382,11 +382,11 @@ function start(){
   clearInterval(tick); last = Date.now(); tick = setInterval(loop, 100);
   if (R.m === 'slow'){ R.lock = false; beep(800); } else countdown(3);
 }
-function countdown(c){
+function countdown(c, solid, ms){
   const r = R; R.lock = true; R.cd = true;
   const step = () => { if (R !== r) return;
-    if (c > 0){ $('#ov').innerHTML = `<div class="ov"><div class="cd">${c}</div></div>`; beep(500); c--; setTimeout(step, 700); }
-    else { $('#ov').innerHTML = ''; beep(820); R.cd = false; R.lock = false; } };
+    if (c > 0){ $('#ov').innerHTML = `<div class="ov${solid ? ' solid' : ''}"><div class="cd">${c}</div></div>`; beep(500); c--; setTimeout(step, ms || 700); }
+    else { $('#ov').innerHTML = ''; beep(820); R.cd = false; R.lock = false; last = Date.now(); } };
   step();
 }
 function loop(){
@@ -488,9 +488,11 @@ document.addEventListener('keydown', e => {
 });
 /* 暫停：蓋住題目，時間停住；離開：連按兩下 */
 function pause(on){
-  if (!R || R.over || R.cd) return; R.paused = on; last = Date.now();
-  $('#ov').innerHTML = on ? `<div class="ov solid"><div class="card"><div style="width:130px;margin:0 auto 8px">${picOf(who(), 'n')}</div><h2 style="margin-inline:0">${T(TX.paused)}</h2><button class="b go" type="button" id="resume">${T(TX.res)}</button></div></div>` : '';
-  if (on){ $('#resume').addEventListener('click', () => pause(false)); $('#resume').focus(); }
+  if (!R || R.over || R.cd || on === R.paused) return; R.paused = on; last = Date.now();
+  if (on){
+    $('#ov').innerHTML = `<div class="ov solid"><div class="card"><div style="width:130px;margin:0 auto 8px">${picOf(who(), 'n')}</div><h2 style="margin-inline:0">${T(TX.paused)}</h2><button class="b go" type="button" id="resume">${T(TX.res)}</button></div></div>`;
+    $('#resume').addEventListener('click', () => pause(false)); $('#resume').focus();
+  } else countdown(3, true, 1000);
 }
 $('#pauseBtn').addEventListener('click', () => pause(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden && R && !R.paused) pause(true); });

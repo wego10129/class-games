@@ -277,7 +277,7 @@ function trio(h, lv){
 function moreQ(h, lv){
   const m = lv === 1 ? 30 : lv === 2 ? 5 + 5 * rnd(11) : 1 + rnd(59), late = lv === 1 ? 30 : lv === 2 ? pick([50, 55]) : 51 + rnd(9);
   const q = {h, m}, out = [q, {h: down(h), m: late}];                 /* 快到 h 時的鐘最容易看成 h 點多 */
-  const alt = [{h, m: 0}, {h: up(h), m}].concat(near(q) !== h ? [{h: near(q), m: lv === 1 ? 30 : h % 12 * 5 || 5}] : []);
+  const alt = (m >= 5 ? [{h, m: 0}] : []).concat([{h: up(h), m}], near(q) !== h ? [{h: near(q), m: lv === 1 ? 30 : h % 12 * 5 || 5}] : []);
   const ok = alt.filter(x => out.every(y => x.h !== y.h || x.m !== y.m) && (x.h !== h || x.m === 0));
   return {h, set: shuffle(out.concat(pick(ok)))};
 }
