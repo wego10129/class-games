@@ -7,11 +7,13 @@
 <title>乘法遊樂場｜課堂遊戲</title>
 <style>
 /*
-乘法遊樂場 v1.2（2026-12-29：10 題計時拿金銀銅牌、慢慢玩蓋章、拿掉 60 秒）：大屏「雙人挑戰」的單人版，四種玩法共用一組設定。
+乘法遊樂場 v1.3（2026-12-29：新增第 5 種玩法「同積煙火」）：大屏「雙人挑戰」的單人版，前四種玩法共用一組設定。
 玩法：race 賽跑、stack 疊疊樂、meteor 流星雨、mole 打地鼠。出題：seq 照順序（一次練一個乘法，×1～×10）、rand 不照順序（可選好幾個）。
 怎麼玩：slow 慢慢玩（10 題、不計時，停 12 秒自動給提示）、ten 10 題計時。以前存過 60 秒（sixty）的平板，自動改成 10 題計時。
 獎牌：只有「照順序＋10 題計時」，每種玩法、每個乘法各一面，從最快秒數算出來（不另外存）；秒數 MEDAL 是估值，看孩子實際秒數再調。慢慢玩：玩完蓋章。
 答錯不扣命、不扣時間：第 1 次「再想一想」、第 2 次連加提示、第 3 次說答案。地鼠不會自己下去。
+同積煙火 hanabi（習作 p.83「由積找出對應的乘法算式」）：給一個積，從 6 張卡找出全部答案一樣的，放滿發射台再放煙火；一堆一堆的火花數＝幾有幾個，數得到一樣多。
+  6 題、不計時、不給獎牌、玩完蓋章（s 的鍵 'hanabi|2458' 或 'hanabi|2345689'）。題組 HSET 不存，每次打開都從 2、4、5、8 開始。二上不教交換律（教師手冊 p.92），畫面不出現這個詞。7 先不放。
 角色：park-pals.js 的 6 隻；孩子在別頁畫過自己的角色（syups.cg.hero）就先用自己的。
 紀錄（只在這台平板，不存姓名）：syups.mulpark.v1 ＝ {who, g, o, m, t:[乘法], b:{'玩法|出題|模式|乘法': 最快秒數}, s:{'玩法|乘法': 蓋章次數}}（s 是 v1.2 加的，舊紀錄照樣讀得到）。
 原始檔 notes/mulpark.tpl.html，建置見 notes/zhuyin.md。
@@ -42,10 +44,10 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 .go{background:var(--red);color:#fff;font-size:34px;min-width:200px;min-height:70px}
 /* 選單 */
 .menu{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:14px;padding-top:12px}
-.games{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.games{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}
 .g{position:relative;padding:0;background:#fff;border:4px solid var(--ink);border-radius:20px;box-shadow:4px 5px 0 var(--ink);overflow:hidden;text-align:center}
 .g .pic{display:block;width:100%;height:clamp(150px,32vh,300px);border-bottom:4px solid var(--ink)}
-.g strong{display:block;font-size:29px;line-height:1.3;padding-top:5px}
+.g strong{display:block;font-size:27px;white-space:nowrap;line-height:1.3;padding-top:5px}
 .g small{display:block;font-size:18px;color:var(--soft);line-height:1.4;padding-bottom:7px}
 .g[aria-pressed=true]{outline:7px solid #FFB800;background:var(--hl)}
 .bd{position:absolute;right:6px;top:6px;display:flex;align-items:center;gap:2px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:2px 7px;font-family:var(--num);font-size:22px;font-weight:900;line-height:1.2}.bd svg{width:34px;height:34px}
@@ -56,6 +58,8 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 .r{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .r .lb{font-size:22px;flex:none;width:158px;white-space:nowrap}
 .num{font-family:var(--num);font-size:28px;font-weight:900;min-width:62px}
+.r #hsets{flex:none}#rowH .lb{width:auto}
+.note{font-size:21px;color:var(--soft)}
 .r .qm{width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;background:var(--hl);font-size:20px;font-weight:900;padding:0;line-height:1;margin:0;box-shadow:2px 3px 0 var(--ink)}
 .ref{font-size:13px;color:#24402A;text-align:center;font-weight:700}
 .adm{display:flex;justify-content:center}
@@ -77,6 +81,22 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 .is-mole .box{border-style:dashed}
 .hud{font-family:var(--num);font-size:26px;font-weight:900;background:var(--ink);color:#fff;border-radius:12px;padding:4px 14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dots{display:flex;gap:5px}.dots i{width:16px;height:16px;border:3px solid var(--ink);border-radius:50%;background:#fff}.dots i.on{background:#FFB800}
+/* 同積煙火：右邊換成目標、6 張卡片、看提示和放煙火 */
+.hq,.cards{display:none}
+.is-hanabi .kp,.is-hanabi .eq{display:none}.is-hanabi .hq{display:block;text-align:center;font-size:28px;line-height:1.4}.is-hanabi .fb{padding:6px 8px}
+.is-hanabi .cards{grid-area:k;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hq .t{display:inline-block;font-family:var(--num);font-size:56px;line-height:1.3;background:var(--hl);border:4px solid var(--ink);border-radius:18px;padding:0 20px;margin-left:12px;vertical-align:middle}
+.hq .t2{font-family:var(--num);font-size:48px}
+.cd1{height:clamp(56px,10vh,76px);border:4px solid var(--ink);border-radius:16px;background:#fff;box-shadow:4px 5px 0 var(--ink);font-family:var(--num);font-size:34px;font-weight:900;padding:0;white-space:nowrap}
+.cd1:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+.cd1.look{outline:6px solid #3B8BEA}.cd1.bad{background:#FFE3E3;border-color:var(--red)}.cd1.right{background:var(--hl);animation:beat .9s infinite}
+.cd1[disabled]{box-shadow:none;transform:none;color:#5C6B62;border-color:#8FA58F;background:#E3EEDD}.cd1.out[disabled]{background:#ECECEC;border-color:#A9A9A9;font-size:27px}
+.cards .b{min-height:62px}.cards .go{font-size:27px;min-width:0}.cards .go[disabled]{background:#EEC9C9;color:#7A4A4A;box-shadow:none}.cards .wide{grid-column:1/-1}
+.same{display:grid;gap:9px;margin-top:10px}.same div{display:flex;justify-content:space-between;align-items:center;background:#F3F6FF;border:3px solid var(--ink);border-radius:14px;padding:4px 14px;font-size:25px}
+.same b{font-family:var(--num);font-size:30px}
+.sky{position:absolute;inset:0;width:100%;height:100%}.sky text{font-family:var(--num);font-weight:900}
+.fw{animation:glow .5s ease-out both}@keyframes glow{from{opacity:0}}
+.sc-hanabi .me{width:clamp(74px,15%,112px);left:2%;bottom:1.5%}
 /* 場景裡的東西 */
 .me{position:absolute;z-index:5;transition:left .5s cubic-bezier(.3,.9,.5,1),bottom .4s cubic-bezier(.3,1.5,.5,1)}
 .me .pal,.me img{width:100%;height:auto;aspect-ratio:120/124;object-fit:contain;display:block;animation:bob 1.1s ease-in-out infinite;transform-origin:50% 100%}
@@ -148,11 +168,12 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 .row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}.row .b{min-height:64px;font-size:25px;padding:2px 24px}.row .go{font-size:28px;min-width:0}
 @media (orientation:portrait){
   .screen{padding-left:16px;padding-right:16px}
-  .games{gap:10px}.g .pic{height:clamp(180px,24vh,300px)}.top{gap:6px}h1{font-size:25px;padding:2px 10px}.top .b{font-size:18px;padding:2px 8px}.g strong{font-size:25px}.g small{font-size:16px}
+  .games{gap:12px 10px;grid-template-columns:repeat(6,1fr)}.g{grid-column:span 2}.g:nth-child(4){grid-column:2/span 2}.g .pic{height:clamp(150px,18.8vh,250px)}.top{gap:6px}h1{font-size:25px;padding:2px 10px}.top .b{font-size:18px;padding:2px 8px}.g strong{font-size:25px}.g small{font-size:16px}
   .dots{gap:3px}.dots i{width:14px;height:14px}.hud{font-size:22px;padding:4px 10px}
   .play{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(260px,1fr) auto auto;grid-template-areas:'s' 'q' 'k'}
   .is-mole .play{grid-template-areas:'q' 's';grid-template-rows:auto minmax(0,1fr)}
   .kp{grid-template-columns:repeat(6,1fr)}
+  .is-hanabi .cards{grid-template-columns:repeat(6,1fr)}.is-hanabi .cards>*{grid-column:span 2}.is-hanabi .cards .go{grid-column:span 4}.is-hanabi .cards .wide{grid-column:1/-1}
 }
 @media (orientation:portrait){.panel{grid-template-columns:minmax(0,1fr)}.panel .go{grid-column:1;grid-row:auto;height:72px}.r .lb{width:138px}#rowT .lb{width:100%}.num{min-width:58px}.r{gap:6px}.panel .b{padding-left:7px;padding-right:7px}}
 @media (orientation:landscape) and (max-width:1100px){.r .lb{width:128px;font-size:18px}.num{min-width:52px}.r{gap:7px}.panel .b{font-size:18px;padding:2px 8px}.panel .num{font-size:26px}.panel .go{min-width:130px;font-size:28px}}
@@ -187,18 +208,21 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
       <div class="r" id="rowT"><span class="lb" id="lbT"></span><span id="nums" class="r"></span></div>
       <div class="r" id="rowO"><span class="lb" id="lbO"></span><span class="r" id="ords"></span></div>
       <div class="r" id="rowM"><span class="lb" id="lbM"></span><span class="r" id="modes"></span><button class="qm" id="slowHelp" type="button" aria-label="說明">?</button></div>
+      <div class="r" id="rowH"><span class="lb" id="lbH"></span><span class="r" id="hsets"></span></div>
+      <div class="r" id="rowN"><span class="note" id="hNote"></span></div>
       <button class="b go" id="goBtn" type="button"></button>
     </div>
-    <div class="ref">對應翰林數學二上第 7、9 單元「乘法（一）（二）」（教師專用課本 p.93、p.127）</div>
+    <div class="ref">對應翰林數學二上第 7、9 單元「乘法（一）（二）」（教師專用課本 p.93、p.127；同積煙火：習作 p.83）</div>
   </div>
 </section>
 <section class="screen" id="playScr">
   <div class="top"><h1 id="tGame"></h1><span class="dots" id="dots"></span><span class="hud" id="hud"></span><span class="sp"></span>
-    <button class="b" id="pauseBtn" type="button"></button><button class="b" id="quitBtn" type="button"></button></div>
+    <button class="b" id="tour2Btn" type="button" hidden></button><button class="b" id="pauseBtn" type="button"></button><button class="b" id="quitBtn" type="button"></button></div>
   <div class="play">
     <div class="scene" id="scene"></div>
-    <div class="q"><div class="eq"><span id="qt"></span><span class="box" id="box"></span></div><div class="fb" id="fb" role="status"></div></div>
+    <div class="q"><div class="eq"><span id="qt"></span><span class="box" id="box"></span></div><div class="hq" id="hq"></div><div class="fb" id="fb" role="status"></div></div>
     <div class="kp" id="kp"></div>
+    <div class="cards" id="cards"></div>
   </div>
 </section>
 <section class="screen" id="doneScr">
@@ -213,9 +237,9 @@ h1{margin:0;font-size:clamp(28px,4.4vmin,38px);background:var(--hl);border:4px s
 /* ---------- 注音（做法見 notes/zhuyin.md）---------- */
 const WORDS = {
   '銅牌':'ㄊㄨㄥˊ ㄆㄞˊ', '銀牌':'ㄧㄣˊ ㄆㄞˊ', '金牌':'ㄐㄧㄣ ㄆㄞˊ', '獎牌':'ㄐㄧㄤˇ ㄆㄞˊ', '一面':'ㄧˊ ㄇㄧㄢˋ',
-  '乘法':'ㄔㄥˊ ㄈㄚˇ', '第一次':'ㄉㄧˋ ㄧ ㄘˋ', '一步':'ㄧˊ ㄅㄨˋ', '一頁':'ㄧˊ ㄧㄝˋ', '夥伴':'ㄏㄨㄛˇ ㄅㄢˋ', '一樣':'ㄧˊ ㄧㄤˋ', '一次':'ㄧˊ ㄘˋ', '一塊':'ㄧˊ ㄎㄨㄞˋ', '一種':'ㄧˋ ㄓㄨㄥˇ', '一個':'ㄧˊ ˙ㄍㄜ', '不照':'ㄅㄨˊ ㄓㄠˋ', '不計':'ㄅㄨˊ ㄐㄧˋ', '要不要':'ㄧㄠˋ ㄅㄨˊ ㄧㄠˋ', '不會':'ㄅㄨˊ ㄏㄨㄟˋ', '想一想':'ㄒㄧㄤˇ ㄧˋ ㄒㄧㄤˇ', '比一比':'ㄅㄧˇ ㄧˋ ㄅㄧˇ'
+  '乘法':'ㄔㄥˊ ㄈㄚˇ', '第一次':'ㄉㄧˋ ㄧ ㄘˋ', '一步':'ㄧˊ ㄅㄨˋ', '一頁':'ㄧˊ ㄧㄝˋ', '夥伴':'ㄏㄨㄛˇ ㄅㄢˋ', '一樣':'ㄧˊ ㄧㄤˋ', '一次':'ㄧˊ ㄘˋ', '一塊':'ㄧˊ ㄎㄨㄞˋ', '一種':'ㄧˋ ㄓㄨㄥˇ', '一個':'ㄧˊ ˙ㄍㄜ', '不照':'ㄅㄨˊ ㄓㄠˋ', '不計':'ㄅㄨˊ ㄐㄧˋ', '要不要':'ㄧㄠˋ ㄅㄨˊ ㄧㄠˋ', '不會':'ㄅㄨˊ ㄏㄨㄟˋ', '想一想':'ㄒㄧㄤˇ ㄧˋ ㄒㄧㄤˇ', '比一比':'ㄅㄧˇ ㄧˋ ㄅㄧˇ', '數一數':'ㄕㄨˇ ㄧˋ ㄕㄨˇ', '一題':'ㄧˋ ㄊㄧˊ', '格子':'ㄍㄜˊ ˙ㄗ', '算一算':'ㄙㄨㄢˋ ㄧˊ ㄙㄨㄢˋ'
 };
-const ZY = {'內':'ㄋㄟˋ', '已':'ㄧˇ', '拿':'ㄋㄚˊ', '棒':'ㄅㄤˋ', '牌':'ㄆㄞˊ', '獎':'ㄐㄧㄤˇ', '章':'ㄓㄤ', '經':'ㄐㄧㄥ', '能':'ㄋㄥˊ', '蓋':'ㄍㄞˋ', '金':'ㄐㄧㄣ', '銀':'ㄧㄣˊ', '銅':'ㄊㄨㄥˊ', '面':'ㄇㄧㄢˋ', '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '丟':'ㄉㄧㄡ', '中':'ㄓㄨㄥ', '久':'ㄐㄧㄡˇ', '乘':'ㄔㄥˊ', '了':'˙ㄌㄜ', '以':'ㄧˇ', '份':'ㄈㄣˋ', '伴':'ㄅㄢˋ', '你':'ㄋㄧˇ', '個':'˙ㄍㄜ', '停':'ㄊㄧㄥˊ', '全':'ㄑㄩㄢˊ', '兩':'ㄌㄧㄤˇ', '再':'ㄗㄞˋ', '出':'ㄔㄨ', '到':'ㄉㄠˋ', '前':'ㄑㄧㄢˊ', '加':'ㄐㄧㄚ', '可':'ㄎㄜˇ', '和':'ㄏㄢˋ', '咚':'ㄉㄨㄥ', '哪':'ㄋㄚˇ', '嗎':'˙ㄇㄚ', '四':'ㄙˋ', '回':'ㄏㄨㄟˊ', '地':'ㄉㄧˋ', '場':'ㄔㄤˇ', '塊':'ㄎㄨㄞˋ', '多':'ㄉㄨㄛ', '夥':'ㄏㄨㄛˇ', '好':'ㄏㄠˇ', '始':'ㄕˇ', '完':'ㄨㄢˊ', '定':'ㄉㄧㄥˋ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '就':'ㄐㄧㄡˋ', '己':'ㄐㄧˇ', '幾':'ㄐㄧˇ', '序':'ㄒㄩˋ', '往':'ㄨㄤˇ', '很':'ㄏㄣˇ', '快':'ㄎㄨㄞˋ', '想':'ㄒㄧㄤˇ', '慢':'ㄇㄢˋ', '成':'ㄔㄥˊ', '我':'ㄨㄛˇ', '或':'ㄏㄨㄛˋ', '打':'ㄉㄚˇ', '按':'ㄢˋ', '捲':'ㄐㄩㄢˇ', '掉':'ㄉㄧㄠˋ', '提':'ㄊㄧˊ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ', '敲':'ㄑㄧㄠ', '旗':'ㄑㄧˊ', '星':'ㄒㄧㄥ', '是':'ㄕˋ', '時':'ㄕˊ', '暫':'ㄓㄢˋ', '最':'ㄗㄨㄟˋ', '會':'ㄏㄨㄟˋ', '有':'ㄧㄡˇ', '案':'ㄢˋ', '樂':'ㄌㄜˋ', '樣':'ㄧㄤˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '比':'ㄅㄧˇ', '法':'ㄈㄚˇ', '流':'ㄌㄧㄡˊ', '照':'ㄓㄠˋ', '爆':'ㄅㄠˋ', '玩':'ㄨㄢˊ', '用':'ㄩㄥˋ', '略':'ㄌㄩㄝˋ', '畫':'ㄏㄨㄚˋ', '疊':'ㄉㄧㄝˊ', '的':'˙ㄉㄜ', '目':'ㄇㄨˋ', '看':'ㄎㄢˋ', '知':'ㄓ', '確':'ㄑㄩㄝˋ', '示':'ㄕˋ', '秒':'ㄇㄧㄠˇ', '種':'ㄓㄨㄥˇ', '第':'ㄉㄧˋ', '答':'ㄉㄚˊ', '算':'ㄙㄨㄢˋ', '紀':'ㄐㄧˋ', '練':'ㄌㄧㄢˋ', '繼':'ㄐㄧˋ', '續':'ㄒㄩˋ', '自':'ㄗˋ', '要':'ㄧㄠˋ', '覽':'ㄌㄢˇ', '計':'ㄐㄧˋ', '賽':'ㄙㄞˋ', '跑':'ㄆㄠˇ', '遊':'ㄧㄡˊ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '還':'ㄏㄞˊ', '都':'ㄉㄡ', '錄':'ㄌㄨˋ', '錯':'ㄘㄨㄛˋ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ', '離':'ㄌㄧˊ', '雨':'ㄩˇ', '頁':'ㄧㄝˋ', '順':'ㄕㄨㄣˋ', '題':'ㄊㄧˊ', '飄':'ㄆㄧㄠ', '鼠':'ㄕㄨˇ'};
+const ZY = {'在':'ㄗㄞˋ', '它':'ㄊㄚ', '子':'ㄗˇ', '花':'ㄏㄨㄚ', '同':'ㄊㄨㄥˊ', '積':'ㄐㄧ', '煙':'ㄧㄢ', '火':'ㄏㄨㄛˇ', '找':'ㄓㄠˇ', '些':'ㄒㄧㄝ', '朵':'ㄉㄨㄛˇ', '顆':'ㄎㄜ', '三':'ㄙㄢ', '五':'ㄨˇ', '放':'ㄈㄤˋ', '滿':'ㄇㄢˇ', '數':'ㄕㄨˇ', '格':'ㄍㄜˊ', '張':'ㄓㄤ', '先':'ㄒㄧㄢ', '內':'ㄋㄟˋ', '已':'ㄧˇ', '拿':'ㄋㄚˊ', '棒':'ㄅㄤˋ', '牌':'ㄆㄞˊ', '獎':'ㄐㄧㄤˇ', '章':'ㄓㄤ', '經':'ㄐㄧㄥ', '能':'ㄋㄥˊ', '蓋':'ㄍㄞˋ', '金':'ㄐㄧㄣ', '銀':'ㄧㄣˊ', '銅':'ㄊㄨㄥˊ', '面':'ㄇㄧㄢˋ', '一':'ㄧ', '上':'ㄕㄤˋ', '下':'ㄒㄧㄚˋ', '不':'ㄅㄨˋ', '丟':'ㄉㄧㄡ', '中':'ㄓㄨㄥ', '久':'ㄐㄧㄡˇ', '乘':'ㄔㄥˊ', '了':'˙ㄌㄜ', '以':'ㄧˇ', '份':'ㄈㄣˋ', '伴':'ㄅㄢˋ', '你':'ㄋㄧˇ', '個':'˙ㄍㄜ', '停':'ㄊㄧㄥˊ', '全':'ㄑㄩㄢˊ', '兩':'ㄌㄧㄤˇ', '再':'ㄗㄞˋ', '出':'ㄔㄨ', '到':'ㄉㄠˋ', '前':'ㄑㄧㄢˊ', '加':'ㄐㄧㄚ', '可':'ㄎㄜˇ', '和':'ㄏㄢˋ', '咚':'ㄉㄨㄥ', '哪':'ㄋㄚˇ', '嗎':'˙ㄇㄚ', '四':'ㄙˋ', '回':'ㄏㄨㄟˊ', '地':'ㄉㄧˋ', '場':'ㄔㄤˇ', '塊':'ㄎㄨㄞˋ', '多':'ㄉㄨㄛ', '夥':'ㄏㄨㄛˇ', '好':'ㄏㄠˇ', '始':'ㄕˇ', '完':'ㄨㄢˊ', '定':'ㄉㄧㄥˋ', '對':'ㄉㄨㄟˋ', '導':'ㄉㄠˇ', '就':'ㄐㄧㄡˋ', '己':'ㄐㄧˇ', '幾':'ㄐㄧˇ', '序':'ㄒㄩˋ', '往':'ㄨㄤˇ', '很':'ㄏㄣˇ', '快':'ㄎㄨㄞˋ', '想':'ㄒㄧㄤˇ', '慢':'ㄇㄢˋ', '成':'ㄔㄥˊ', '我':'ㄨㄛˇ', '或':'ㄏㄨㄛˋ', '打':'ㄉㄚˇ', '按':'ㄢˋ', '捲':'ㄐㄩㄢˇ', '掉':'ㄉㄧㄠˋ', '提':'ㄊㄧˊ', '換':'ㄏㄨㄢˋ', '擦':'ㄘㄚ', '敲':'ㄑㄧㄠ', '旗':'ㄑㄧˊ', '星':'ㄒㄧㄥ', '是':'ㄕˋ', '時':'ㄕˊ', '暫':'ㄓㄢˋ', '最':'ㄗㄨㄟˋ', '會':'ㄏㄨㄟˋ', '有':'ㄧㄡˇ', '案':'ㄢˋ', '樂':'ㄌㄜˋ', '樣':'ㄧㄤˋ', '次':'ㄘˋ', '步':'ㄅㄨˋ', '比':'ㄅㄧˇ', '法':'ㄈㄚˇ', '流':'ㄌㄧㄡˊ', '照':'ㄓㄠˋ', '爆':'ㄅㄠˋ', '玩':'ㄨㄢˊ', '用':'ㄩㄥˋ', '略':'ㄌㄩㄝˋ', '畫':'ㄏㄨㄚˋ', '疊':'ㄉㄧㄝˊ', '的':'˙ㄉㄜ', '目':'ㄇㄨˋ', '看':'ㄎㄢˋ', '知':'ㄓ', '確':'ㄑㄩㄝˋ', '示':'ㄕˋ', '秒':'ㄇㄧㄠˇ', '種':'ㄓㄨㄥˇ', '第':'ㄉㄧˋ', '答':'ㄉㄚˊ', '算':'ㄙㄨㄢˋ', '紀':'ㄐㄧˋ', '練':'ㄌㄧㄢˋ', '繼':'ㄐㄧˋ', '續':'ㄒㄩˋ', '自':'ㄗˋ', '要':'ㄧㄠˋ', '覽':'ㄌㄢˇ', '計':'ㄐㄧˋ', '賽':'ㄙㄞˋ', '跑':'ㄆㄠˇ', '遊':'ㄧㄡˊ', '過':'ㄍㄨㄛˋ', '道':'ㄉㄠˋ', '選':'ㄒㄩㄢˇ', '還':'ㄏㄞˊ', '都':'ㄉㄡ', '錄':'ㄌㄨˋ', '錯':'ㄘㄨㄛˋ', '開':'ㄎㄞ', '間':'ㄐㄧㄢ', '離':'ㄌㄧˊ', '雨':'ㄩˇ', '頁':'ㄧㄝˋ', '順':'ㄕㄨㄣˋ', '題':'ㄊㄧˊ', '飄':'ㄆㄧㄠ', '鼠':'ㄕㄨˇ'};
 const BPMF = __BPMF__;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const isHan = ch => /[㐀-鿿]/.test(ch);
@@ -239,17 +263,21 @@ const put = (sel, s) => { $(sel).innerHTML = T(s); };
 /* ---------- 所有給孩子看的字（建置時照這裡收注音字）---------- */
 const TX = {
   title:'乘法遊樂場', back:'← 回到上一頁', tour:'導覽', pal:'換夥伴', palT:'選一個夥伴', mine:'我畫的',
-  race:'賽跑', stack:'疊疊樂', meteor:'流星雨', mole:'打地鼠',
-  raceD:'答對往前跑', stackD:'答對疊一塊', meteorD:'答對打流星', moleD:'敲出答案',
+  race:'賽跑', stack:'疊疊樂', meteor:'流星雨', mole:'打地鼠', hanabi:'同積煙火',
+  raceD:'答對往前跑', stackD:'答對疊一塊', meteorD:'答對打流星', moleD:'敲出答案', hanabiD:'找答案一樣的',
   lbT:'練哪個乘法', lbO:'題目順序', lbM:'要計時嗎', all:'全選', seq:'照順序', rand:'不照順序', slow:'慢慢玩', ten:'{10} 題計時', go:'開始',
   helpT:'蓋章和獎牌', helpS:'慢慢玩：不計時，玩完就蓋章。', helpH:'想很久，或是錯兩次，就會有提示。', helpM:'照順序，再選 {10} 題計時，就能拿獎牌。', helpN:'{A} 的乘法：', in:'{S} 秒內',
   mname:['', '銅牌', '銀牌', '金牌'], gotM:'拿到{M}了！', nextM:'下一面是{M}，{S} 秒內', needM:'{S} 秒內，就能拿銅牌', topM:'最棒的金牌！', stamp:'蓋章！', stampN:'已經蓋了 {N} 個章',
-  m1:'選玩法', m1x:'四種玩法，題目都一樣是乘法。', m2:'選乘法', m2x:'想練哪一個，就按哪一個。', mo:'題目順序', mox:'照順序：一次練一個。不照順序：可以選好幾個。', m3:'要不要計時', m3x:'想慢慢算，就選慢慢玩，玩完會蓋章。想和自己比，就選計時，可以拿獎牌。',
+  m1:'選玩法', m1x:'五種玩法，都在練乘法。', m2:'選乘法', m2x:'想練哪一個，就按哪一個。', mo:'題目順序', mox:'照順序：一次練一個。不照順序：可以選好幾個。', m3:'要不要計時', m3x:'想慢慢算，就選慢慢玩，玩完會蓋章。想和自己比，就選計時，可以拿獎牌。',
   skip:'略過導覽', prev:'上一步', nxt:'下一步', fin:'開始玩', know:'知道了',
   ok:'確定', del:'擦掉', pause:'暫停', paused:'暫停中', res:'繼續玩', quit:'離開', quit2:'再按一次離開', start:'開始！',
   w1:'再想一想！', h1:'{A×1} 是 {1} 份 {A}', h2:'{A×P} 是 {R}，再加 {A}', w3:'答案是 {R}', w3m:'答案是 {R}，敲敲看', yes:'答對了！',
   fin10:'完成了！', got:'答對 {N} 題', sec:'用了 {S} 秒', once:'{K} 題一次就答對',
   first:'第一次紀錄，下次和自己比一比', fast:'比上次最快的還快 {D} 秒！', best:'你最快是 {B} 秒', same:'和最好的紀錄一樣！',
+  lbH:'用哪些乘法', hs:['{2、4、5、8}', '加上 {3、6、9}'], hNote:'{6} 題，不計時，慢慢玩',
+  which:'哪些是', tip:'看提示', fire:'放煙火', next1:'下一題', full:'找完了，放煙火！', num3:['', '', '兩', '三', '四'], same:'{N}朵煙火，都是', dot:'顆', many:'{A} 有 {B} 個',
+  hw2:'{A} 有 {B} 個，再數一數', hw3:'{L}，是 {R}', ht1:'{E}：{A} 有 {B} 個', ht2:'{L}，再加 {A}',
+  n1:'找一樣的', n1x:'算一算，哪些答案和它一樣？', n2:'放滿格子', n2x:'有幾格，就有幾張一樣的。', n3:'放煙火', n3x:'放滿了就能按，再數一數火花。', n4:'選乘法', n4x:'先玩 {2、4、5、8}，會了再加 {3、6、9}。',
   see:'再看一次', again:'再玩一次', change:'換一種玩'
 };
 const PN = {pop:'爆爆', snail:'捲捲', dino:'旗旗', jelly:'飄飄', octo:'丟丟', drum:'咚咚'};
@@ -267,7 +295,7 @@ function beep(f, at, len, type){
 }
 const good = () => [660, 880].forEach((f, i) => beep(f, i * .09));
 /* ---------- 紀錄（只在這台平板）---------- */
-const KEY = 'syups.mulpark.v1', GAMES = ['race', 'stack', 'meteor', 'mole'], NS = [2,3,4,5,6,7,8,9], MODES = ['slow', 'ten'];
+const KEY = 'syups.mulpark.v1', GAMES = ['race', 'stack', 'meteor', 'mole', 'hanabi'], NS = [2,3,4,5,6,7,8,9], MODES = ['slow', 'ten'];
 const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const P = (() => {
   let d = null; try{ d = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
@@ -307,6 +335,7 @@ const BACK = {
   race:`<rect width="800" height="600" fill="#9BD8FF"/>${cloud(70, 22, .8)}${cloud(560, 40, .7)}<rect y="110" width="800" height="190" fill="#5E6F86"/><path d="M0 110H800" ${ST}/>${crowd(800, 132, 4, 44)}<rect y="292" width="800" height="26" fill="#FFF4DC" ${ST}/>${range(12).map(i => `<rect x="${i * 70 + 8}" y="296" width="54" height="18" rx="4" fill="${CC[i % 6]}"/>`).join('')}<rect y="318" width="800" height="282" fill="#E07A45"/><path d="M0 390H800M0 560H800" stroke="#fff" stroke-width="6"/>`,
   stack:`<rect width="800" height="600" fill="#FFE9A8"/><circle cx="672" cy="110" r="52" fill="#FFC93C" ${ST}/><path d="M672 36v-18M672 202v-18M598 110h-18M764 110h-18M620 58l-12-12M724 162l12 12M724 58l12-12M620 162l-12 12" stroke="${K}" stroke-width="5" stroke-linecap="round"/>${cloud(60, 70, 1.1)}${cloud(500, 230, .8)}<path d="M0 470Q180 390 380 450T800 420V600H0z" fill="#9BD67E" ${ST}/><g ${ST}><path d="M70 440L140 372l70 68z" fill="#E5484D"/><path d="M118 440L140 372l22 68z" fill="#fff"/><path d="M80 440h120v90H80z" fill="#FFF4DC"/><path d="M80 440h30v90H80zM140 440h30v90h-30z" fill="#E5484D"/></g><rect y="542" width="800" height="58" fill="#C08A4A" ${ST}/><path d="M60 572h90M250 582h120M470 570h80M640 584h110" stroke="#9A6A33" stroke-width="5" stroke-linecap="round"/>`,
   meteor:`<defs><linearGradient id="skyG" x2="0" y2="1"><stop stop-color="#1B2A5E"/><stop offset=".6" stop-color="#7A4A8C"/><stop offset="1" stop-color="#F59E5B"/></linearGradient></defs><rect width="800" height="600" fill="url(#skyG)"/>${stars(800, 360, 60)}<path d="M690 60a46 46 0 1 0 40 76 40 40 0 0 1-40-76z" fill="#FFE9A8" ${ST}/>${city(800, 372, '#4B3478')}${city(800, 412, '#33265C')}<path d="M0 510Q200 484 400 500T800 494V600H0z" fill="#4E9A4A" ${ST}/><path d="M60 552l8-14 8 14M250 566l8-14 8 14M580 560l8-14 8 14M720 548l8-14 8 14" stroke="#2F6E37" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  hanabi:`<defs><linearGradient id="skyGn" x2="0" y2="1"><stop stop-color="#1D2454"/><stop offset="1" stop-color="#4B3F85"/></linearGradient></defs><rect width="800" height="600" fill="url(#skyGn)"/><g opacity=".35">${stars(800, 420, 30)}</g><path d="M0 500Q200 440 400 480T800 460V600H0z" fill="#234A3C"/>`,
   mole:`<rect width="800" height="600" fill="#A5DBFF"/>${cloud(300, 26, .8)}${cloud(590, 60, .7)}<path d="M0 210L150 90l120 90L430 70l150 120 90-60 130 90v60H0z" fill="#8CCB74" ${ST}/><path d="M0 200Q200 180 400 196T800 188V600H0z" fill="#5DB14F" ${ST}/><g stroke="#3F8A3A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">${range(14).map(i => `<path d="M${(i * 137) % 780 + 10} ${250 + (i * 83) % 330}l7-13 7 13"/>`).join('')}</g>${range(9).map(i => { const x = (i * 211) % 760 + 20, y = 240 + (i * 97) % 340; return `<g fill="${['#fff', '#FFE066', '#FFB3C7'][i % 3]}" stroke="${K}" stroke-width="2"><circle cx="${x - 6}" cy="${y}" r="5"/><circle cx="${x + 6}" cy="${y}" r="5"/><circle cx="${x}" cy="${y - 6}" r="5"/><circle cx="${x}" cy="${y + 6}" r="5"/></g><circle cx="${x}" cy="${y}" r="4" fill="#F59E0B"/>`; }).join('')}`
 };
 /* 獎牌（星星 1、2、3 顆＝銅、銀、金，不只靠顏色分）和印章 */
@@ -316,6 +345,13 @@ const STAMP = `<svg class="aw" viewBox="0 0 100 100" aria-hidden="true"><g trans
 const G1 = (x, y, s, h, r) => `<g transform="translate(${x} ${y}) rotate(${r || 0}) scale(${s})">${h}</g>`;
 const LAB = (x, y, t, f, w) => `<rect x="${x}" y="${y}" width="${w || 92}" height="50" rx="12" fill="${f || '#fff'}" ${ST}/><text x="${x + (w || 92) / 2}" y="${y + 37}" text-anchor="middle" font-size="36" font-weight="900" font-family="ui-rounded,'Arial Rounded MT Bold',sans-serif" fill="${K}">${t}</text>`;
 const strip = s => s.replace(/<\/?svg[^>]*>/g, '');
+/* 一朵煙火：a×b＝b 堆、每堆 a 顆；一堆一堆慢慢亮，不閃爍。r 是整朵的半徑 */
+const FC = ['#FFD54A', '#FF8A70', '#7FD6FF', '#A8E07A', '#FFB3D9', '#C9B0FF', '#FFC27A', '#8CE8D0', '#FFF0A8'];
+function bloom(a, b, x, y, r){
+  const s = Math.sin(Math.PI / b) * .95, rr = Math.min(a <= 2 ? .2 : a <= 4 ? .26 : a <= 6 ? .32 : .4, s / (1 + s)), rc = b === 2 ? .54 : 1 - rr, f = v => (v * r).toFixed(1);
+  return `<g transform="translate(${x} ${y})">${range(b).map(i => { const t = i / b * 2 * Math.PI - (b === 2 ? 0 : Math.PI / 2), X = rc * Math.cos(t), Y = rc * Math.sin(t), c = FC[i % 9], q = Math.max(rr - .095, .1);
+    return `<g class="fw" style="animation-delay:${i * .15}s"><path d="M0 0L${f(X)} ${f(Y)}" stroke="${c}" stroke-width="3" opacity=".45"/><circle cx="${f(X)}" cy="${f(Y)}" r="${f(rr)}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="2.5" stroke-dasharray="5 5"/>${range(a).map(j => { const u = j / a * 2 * Math.PI + t; return `<circle class="sk" cx="${f(X + q * Math.cos(u))}" cy="${f(Y + q * Math.sin(u))}" r="${f(.066)}" fill="${c}" stroke="#fff" stroke-width="2"/>`; }).join('')}</g>`; }).join('')}</g>`;
+}
 /* 卡片取背景中間 340×400 的一塊（x 230～570），上面放角色 */
 function cardPic(g){
   const o = others(), me = Pals.inner, HOLE = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="66" ry="18" fill="#4A3326" ${ST}/>`;
@@ -323,7 +359,8 @@ function cardPic(g){
     race: G1(250, 330, .95, me(o[0], 'n')) + G1(300, 420, 1.45, me(o[2], 'happy'), 4) + `<path d="M238 505h50M230 535h48M242 565h36" stroke="#fff" stroke-width="7" stroke-linecap="round"/>` + G1(478, 500, 1.25, strip(HURDLE)) + LAB(468, 440, '3×4', '#FFE066'),
     stack: [['#E5484D', 492, 312, 0], ['#3B8BEA', 440, 326, -2], ['#4CC38A', 388, 306, 2]].map((b, i) => `<g transform="rotate(${b[3]} 400 ${b[1]})"><rect x="${b[2]}" y="${b[1]}" width="176" height="50" rx="10" fill="${b[0]}" ${ST}/><text x="${b[2] + 88}" y="${b[1] + 36}" text-anchor="middle" font-size="31" font-weight="900" font-family="ui-rounded,'Arial Rounded MT Bold',sans-serif" fill="#fff">5×${i + 1}=${5 * (i + 1)}</text></g>`).join('') + G1(312, 214, 1.5, me(o[0], 'happy')),
     meteor: G1(270, 210, 1.7, strip(METEOR), 14) + G1(478, 230, 1, strip(METEOR), 14) + LAB(290, 372, '6×3') + G1(398, 418, 1.4, me(o[3], 'n')) + `<path d="M446 424L396 432" stroke="#FFE066" stroke-width="8" stroke-dasharray="4 13" stroke-linecap="round"/>`,
-    mole: HOLE(322, 384) + G1(278, 292, .8, MOLE_IN) + HOLE(486, 408) + LAB(286, 252, '12', '', 72) + HOLE(320, 558) + G1(414, 422, 1.18, MOLE_IN) + `<path d="M418 552Q486 590 556 552" fill="none" stroke="${K}" stroke-width="4"/>` + LAB(446, 392, '18', '#FFE066', 76)
+    mole: HOLE(322, 384) + G1(278, 292, .8, MOLE_IN) + HOLE(486, 408) + LAB(286, 252, '12', '', 72) + HOLE(320, 558) + G1(414, 422, 1.18, MOLE_IN) + `<path d="M418 552Q486 590 556 552" fill="none" stroke="${K}" stroke-width="4"/>` + LAB(446, 392, '18', '#FFE066', 76),
+    hanabi: bloom(2, 4, 316, 306, 78) + bloom(4, 2, 474, 372, 92) + LAB(268, 486, '2×4') + LAB(440, 486, '4×2', '#FFE066')
   };
   return `<svg class="pic" viewBox="230 200 340 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${BACK[g].replace(/skyG/g, 'skyC')}${ON[g]}${g === 'mole' ? '<image href="assets/hammer.png" x="336" y="380" width="130" height="130"/>' : ''}</svg>`;
 }
@@ -331,6 +368,7 @@ $('#bg').innerHTML = `<rect width="1180" height="734" fill="#A9E0FF"/>${cloud(43
   (() => { const Y = x => 3 + Math.abs(Math.sin(x / 590 * Math.PI)) * 9; let d = 'M0 3'; for (let x = 0; x <= 1180; x += 10) d += `L${x} ${Y(x)}`; return `<path d="${d}" fill="none" stroke="${K}" stroke-width="2.5"/>` + range(40).map(i => { const x = 14 + i * 29.5, y = Y(x); return `<path d="M${x - 7} ${y}h14l-7 13z" fill="${CC[i % 6]}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>`; }).join(''); })();
 
 /* ---------- 選單 ---------- */
+let H = 0;   /* 同積煙火的題組（不存） */
 const btn = (k, v, on, html, cls) => `<button class="b ${cls || ''}" type="button" data-${k}="${v}" aria-pressed="${on}">${html}</button>`;
 function menu(){
   $('#games').innerHTML = GAMES.map(g => `<button class="g" type="button" data-g="${g}" aria-pressed="${P.g === g}">${cardPic(g)}<strong>${T(TX[g])}</strong><small>${T(TX[g + 'D'])}</small><span class="bd" hidden></span></button>`).join('');
@@ -338,24 +376,27 @@ function menu(){
   opts();
 }
 function opts(){
-  const slow = P.m === 'slow', seq = P.o === 'seq';   /* 慢慢玩：看蓋章；照順序＋計時：看獎牌 */
+  const hb = P.g === 'hanabi', slow = P.m === 'slow' || hb, seq = P.o === 'seq';   /* 慢慢玩：看蓋章；照順序＋計時：看獎牌 */
   document.querySelectorAll('.g').forEach(b => { const g = b.dataset.g, d = b.querySelector('.bd'); b.setAttribute('aria-pressed', g === P.g);
-    const n = slow ? Object.keys(P.s).filter(k => k.split('|')[0] === g).reduce((a, k) => a + stamps(k), 0) : seq ? myMedal(g, P.t[0]) : 0;
-    d.hidden = !n; d.innerHTML = !n ? '' : slow ? STAMP + n : medalPic(n); });
+    const n = slow || g === 'hanabi' ? Object.keys(P.s).filter(k => k.split('|')[0] === g).reduce((a, k) => a + stamps(k), 0) : seq ? myMedal(g, P.t[0]) : 0;
+    d.hidden = !n; d.innerHTML = !n ? '' : slow || g === 'hanabi' ? STAMP + n : medalPic(n); });
   const aw = n => slow ? (stamps(P.g + '|' + n) ? STAMP : '') : seq && myMedal(P.g, n) ? medalPic(myMedal(P.g, n)) : '';
   $('#nums').innerHTML = NS.map(n => btn('t', n, P.t.includes(n), n + aw(n), 'num')).join('') + btn('t', 'all', P.t.length === NS.length, T(TX.all));
   $('#ords').innerHTML = ['seq', 'rand'].map(o => btn('o', o, P.o === o, T(TX[o]))).join('');
+  ['#rowT', '#rowO', '#rowM'].forEach(x => { $(x).hidden = hb; }); $('#rowH').hidden = $('#rowN').hidden = !hb;
+  $('#hsets').innerHTML = TX.hs.map((t, i) => btn('h', i, H === i, T(t))).join('');
   $('#modes').innerHTML = MODES.map(m => btn('m', m, P.m === m, T(TX[m]))).join('');
 }
 $('#games').addEventListener('click', e => { const b = e.target.closest('.g'); if (!b) return; P.g = b.dataset.g; beep(600); opts(); save(); });
 $('.panel').addEventListener('click', e => {
-  const b = e.target.closest('.b[data-t],.b[data-o],.b[data-m]'); if (!b) return; const d = b.dataset;
+  const b = e.target.closest('.b[data-t],.b[data-o],.b[data-m],.b[data-h]'); if (!b) return; const d = b.dataset;
   if (d.t === 'all'){ P.t = NS.slice(); P.o = 'rand'; }                       /* 照順序一次只練一個；按全選就換成不照順序 */
   else if (d.t){ const n = +d.t;
     if (P.o === 'seq') P.t = [n];
     else if (P.t.includes(n)){ if (P.t.length > 1) P.t = P.t.filter(x => x !== n); }
     else P.t = NS.filter(x => x === n || P.t.includes(x)); }
   else if (d.o){ P.o = d.o; if (d.o === 'seq') P.t = [P.t[0]]; }
+  else if (d.h) H = +d.h;
   else P.m = d.m;
   beep(600); opts(); save();
   const f = document.querySelector(`.panel [data-${Object.keys(d)[0]}="${Object.values(d)[0]}"]`); if (f) f.focus({preventScroll:true});
@@ -390,8 +431,10 @@ let R = null, tick = 0, last = 0;
 const show = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === id));
 const later = (f, ms) => { const r = R; setTimeout(() => { if (R === r && !r.over) f(); }, ms); };
 function start(){
-  R = {g:P.g, m:P.m, pool:[], cur:null, n:0, once:0, miss:[], t:0, typed:'', lock:true, paused:false, over:false};
-  document.body.classList.toggle('is-mole', R.g === 'mole');
+  const hb = P.g === 'hanabi';
+  R = {g:P.g, m:hb ? 'slow' : P.m, len:hb ? 6 : 10, pool:[], cur:null, n:0, once:0, miss:[], t:0, typed:'', lock:true, paused:false, over:false};
+  document.body.classList.toggle('is-mole', R.g === 'mole'); document.body.classList.toggle('is-hanabi', hb);
+  $('#pauseBtn').hidden = hb; $('#tour2Btn').hidden = !hb;
   put('#tGame', TX[R.g]); $('#scene').className = 'scene sc-' + R.g; disarm();
   $('#scene').innerHTML = `<svg class="back" viewBox="0 0 800 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${BACK[R.g]}</svg><div id="act"></div><div class="me" id="me"></div>`;
   if (R.g === 'race'){ R.fans = mix(others()); $('#act').innerHTML = '<div id="world"></div>'; range(4).forEach(seg); }
@@ -399,7 +442,7 @@ function start(){
   if (R.g === 'mole') $('#act').innerHTML = `<div class="holes">${range(6).map(() => '<div class="hole"></div>').join('')}</div>`;
   mood('n'); place(); show('playScr'); hud(); ask();
   clearInterval(tick); last = Date.now(); tick = setInterval(loop, 100);
-  if (R.m === 'slow'){ R.lock = false; beep(800); } else countdown(3);
+  if (R.m === 'slow'){ R.lock = false; beep(800); if (hb) Tour.auto('mulhanabi', hbSteps(), tourOpts()); } else countdown(3);
 }
 function countdown(c, solid, ms){
   const r = R; R.lock = true; R.cd = true;
@@ -412,10 +455,11 @@ function loop(){
   const now = Date.now(), dt = Math.min(.5, (now - last) / 1000); last = now;
   if (!R || R.over || R.paused || R.cd) return;
   R.t += dt;
-  if (R.m === 'slow' && !R.lock){ R.cur.idle += dt; if (R.cur.idle >= 12 && R.cur.shown < 1) hint(); }
+  if (R.m === 'slow' && !R.lock){ R.cur.idle = document.querySelector('.tour-layer') ? 0 : R.cur.idle + dt; if (R.cur.idle >= 12 && R.cur.shown < 1) hint(); }
   hud();
 }
 function hud(){
+  if (R.g === 'hanabi'){ $('#hud').hidden = false; $('#hud').textContent = `${Math.min(R.n + 1, R.len)} ／ ${R.len}`; $('#dots').innerHTML = $('#dots').dataset.n = ''; return; }
   $('#hud').hidden = R.m === 'slow';
   $('#hud').textContent = fmt(R.t);
   if ($('#dots').dataset.n !== String(R.n)) { $('#dots').dataset.n = R.n; $('#dots').innerHTML = range(10).map(i => `<i class="${i < R.n ? 'on' : ''}"></i>`).join(''); }
@@ -425,6 +469,7 @@ function box(c){ const b = $('#box'); b.className = 'box'; void b.offsetWidth; b
 function mood(m){ $('#me').classList.remove('hop', 'no', 'leap'); $('#me').innerHTML = picOf(who(), m); }
 function jump(c){ const e = $('#me'); e.classList.remove('hop', 'no', 'leap'); void e.offsetWidth; e.classList.add(c); }
 function ask(){
+  if (R.g === 'hanabi'){ hbAsk(); return; }
   R.cur = nextQ(); R.typed = ''; R.lock = !!R.cd; fb(''); box(''); mood('n');
   $('#qt').textContent = `${R.cur.a} × ${R.cur.b} =`;
   if (R.g === 'meteor'){ const x = 28 + Math.random() * 44; $('#act').innerHTML = `<div class="met" id="met" style="left:${x}%">${METEOR}<span class="lab">${R.cur.a}×${R.cur.b}</span></div>`; }
@@ -432,7 +477,7 @@ function ask(){
   if (R.g === 'mole') moles();
 }
 const fill = (s, q) => s.replace(/\{A×P\}/g, `{${q.a}×${q.b - 1}}`).replace(/\{A×1\}/g, `{${q.a}×1}`).replace(/\{A\}/g, `{${q.a}}`);
-function hint(){ const q = R.cur; q.shown = Math.max(q.shown, 1); fb(q.b === 1 ? fill(TX.h1, q) : fill(TX.h2, q).replace('{R}', `{${q.a * (q.b - 1)}}`)); }
+function hint(){ if (R.g === 'hanabi'){ hbTip(); return; } const q = R.cur; q.shown = Math.max(q.shown, 1); fb(q.b === 1 ? fill(TX.h1, q) : fill(TX.h2, q).replace('{R}', `{${q.a * (q.b - 1)}}`)); }
 function wrong(){
   const q = R.cur; q.miss++; q.idle = 0; beep(220, 0, .22, 'triangle'); mood('oops'); jump('no');
   later(() => { if (R.cur === q && !R.lock) mood('n'); }, 900);
@@ -487,10 +532,80 @@ $('#scene').addEventListener('click', e => {
   if (+m.dataset.v === R.cur.ans){ m.classList.remove('right'); right(); later(() => { m.classList.add('hit'); burst(x, y); }, 260); }
   else { later(() => m.classList.add('gone'), 300); m.style.pointerEvents = 'none'; wrong(); }
 });
+/* ---------- 同積煙火 ---------- */
+const HSET = [[2, 4, 5, 8], [2, 3, 4, 5, 6, 8, 9]];
+/* 題組裡的乘法（被乘數、乘數都不用 1 和 7），同一個積放一起 */
+const hbAll = h => { const m = {}; HSET[h].forEach(a => HSET[h].forEach(b => { (m[a * b] = m[a * b] || []).push({a, b}); })); return m; };
+const hbPool = h => h ? mix([12, 18, 24, 36].concat(mix([15, 16, 20, 27, 30, 45]).slice(0, 2))) : mix([8, 10, 16, 20, 32, 40]);
+const TUBE = 430, tubeX = n => range(n).map(i => 410 - (n - 1) * 70 + i * 140);
+const tag = (x, y, t) => `<rect x="${x - 56}" y="${y}" width="112" height="46" rx="12" fill="#FFE066" ${ST}/><text x="${x}" y="${y + 35}" text-anchor="middle" font-size="34" fill="${K}">${t}</text>`;
+const sky = h => { $('#act').innerHTML = `<svg class="sky" viewBox="0 0 740 600" aria-hidden="true">${h}</svg>`; };
+function hbAsk(){
+  if (!R.pool.length) R.pool = hbPool(H);
+  const t = R.pool.shift(), all = hbAll(H), ok = all[t];
+  /* 其他卡片：答案不一樣，先挑數字和答案卡有關、答案又接近的 */
+  const no = mix(Object.keys(all).filter(k => +k !== t && +k !== 4).reduce((L, k) => L.concat(all[k]), [])).sort((x, y) => far(x) - far(y)).slice(0, 6);
+  function far(c){ return Math.abs(c.a * c.b - t) + (ok.some(o => o.a === c.a || o.b === c.b) ? 0 : 12); }
+  R.cur = {ans:t, ok:ok.length, got:[], cards:mix(ok.concat(mix(no).slice(0, 6 - ok.length))), miss:0, shown:0, idle:0, tip:-1, step:0};
+  R.lock = false; fb(''); mood('n'); hud();
+  $('#hq').innerHTML = `${T(TX.which)}<b class="t">${t}</b>`;
+  $('#cards').innerHTML = R.cur.cards.map((c, i) => `<button class="cd1" type="button" data-i="${i}">${c.a}×${c.b}</button>`).join('') + `<button class="b" type="button" id="hbTip">${T(TX.tip)}</button><button class="b go" type="button" id="hbFire" disabled>${T(TX.fire)}</button>`;
+  hbTubes();
+}
+function hbTubes(){
+  const q = R.cur;
+  sky(`<circle cx="370" cy="190" r="104" fill="#FFF3C4" ${ST}/><text x="370" y="232" text-anchor="middle" font-size="118" fill="${K}">${q.ans}</text>` + tubeX(q.ok).map((x, i) => { const c = q.got[i];
+    return c ? `<path d="M${x - 20} ${TUBE}L${x} ${TUBE - 42}L${x + 20} ${TUBE}Z" fill="#E5484D" ${ST}/><rect class="tb on" x="${x - 62}" y="${TUBE}" width="124" height="96" rx="12" fill="#FFE066" ${ST}/><text x="${x}" y="${TUBE + 62}" text-anchor="middle" font-size="40" fill="${K}">${c.a}×${c.b}</text>`
+      : `<rect class="tb" x="${x - 62}" y="${TUBE}" width="124" height="96" rx="12" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-width="4" stroke-dasharray="10 8"/><text x="${x}" y="${TUBE + 62}" text-anchor="middle" font-size="40" fill="#fff">?</text>`; }).join(''));
+}
+const hbCard = i => document.querySelector(`.cd1[data-i="${i}"]`), hbLook = () => document.querySelectorAll('.cd1').forEach(e => e.classList.remove('look', 'bad', 'right'));
+const hbSay = (s, c) => s.replace('{E}', `{${c.a}×${c.b}}`).replace('{A}', `{${c.a}}`).replace('{B}', `{${c.b}}`).replace('{R}', `{${c.a * c.b}}`);
+const hbSkip = (c, n) => `{${range(n).map(i => c.a * (i + 1)).join('、')}}`;
+/* 看提示：從還沒選的卡片一張一張看，先說幾有幾個，再按一次才一個一個加；最後一步留給孩子算，也不說這張對不對 */
+function hbTip(){
+  const q = R.cur; q.shown = 1; q.idle = 0;
+  if (q.tip >= 0 && q.step === 1 && !hbCard(q.tip).disabled) q.step = 2;
+  else { for (let k = 0; k < 6; k++){ q.tip = (q.tip + 1) % 6; if (!hbCard(q.tip).disabled) break; } q.step = 1; }
+  const c = q.cards[q.tip]; hbLook(); hbCard(q.tip).classList.add('look');
+  fb(hbSay(q.step === 1 ? TX.ht1 : TX.ht2.replace('{L}', hbSkip(c, c.b - 1)), c));
+}
+function hbPick(i){
+  const q = R.cur, c = q.cards[i], e = hbCard(i); q.idle = 0; hbLook();
+  if (c.a * c.b === q.ans){
+    q.got.push(c); e.disabled = true; beep(660); fb(''); mood('happy'); jump('hop'); hbTubes();
+    if (q.got.length === q.ok){ R.lock = true; document.querySelectorAll('.cd1').forEach(x => { x.disabled = true; }); $('#hbTip').disabled = true; $('#hbFire').disabled = false; $('#hbFire').focus({preventScroll:true}); fb(TX.full); }
+    return;
+  }
+  q.miss++; if (!R.miss.some(x => x.a === c.a && x.b === c.b)) R.miss.push({a:c.a, b:c.b, ans:c.a * c.b});
+  beep(220, 0, .22, 'triangle'); mood('oops'); jump('no'); e.classList.add('bad');
+  if (q.miss === 1) fb(TX.w1);
+  else if (q.miss === 2) fb(hbSay(TX.hw2, c));
+  else {   /* 第 3 次起：把這張算完、收起來，再指一張對的 */
+    fb(hbSay(TX.hw3.replace('{L}', hbSkip(c, c.b)), c)); e.classList.remove('bad'); e.classList.add('out'); e.disabled = true; e.textContent = `${c.a}×${c.b}=${c.a * c.b}`;
+    const k = q.cards.findIndex((x, j) => x.a * x.b === q.ans && !hbCard(j).disabled); hbCard(k).classList.add('right');
+  }
+}
+/* 每種張數的煙火位置：[x, y, 半徑]，標籤在正下方 */
+const SKY = {2: [[205, 215, 165], [545, 215, 165]], 3: [[165, 150, 134], [560, 150, 134], [375, 385, 124]], 4: [[180, 118, 108], [560, 118, 108], [270, 414, 108], [580, 414, 108]]};
+function hbFire(){
+  const q = R.cur, at = SKY[q.ok]; q.fired = true; mood('happy'); jump('hop'); fb(''); $('#fb').hidden = true;
+  sky(q.got.map((c, i) => { const [x, y, r] = at[i]; return bloom(c.a, c.b, x, y, r) + tag(x, y + (c.b === 2 ? r * .45 : r) + 10, `${c.a}×${c.b}`); }).join(''));
+  [392, 494, 588].forEach((f, i) => beep(f, i * .16, .3));
+  $('#hq').innerHTML = `${T(TX.same.replace('{N}', TX.num3[q.ok]))}<br><b class="t2">${q.ans}</b> ${T(TX.dot)}<div class="same">${q.got.map(c => `<div><b>${c.a}×${c.b}</b><span>${T(hbSay(TX.many, c))}</span></div>`).join('')}</div>`;
+  $('#cards').innerHTML = `<button class="b go wide" type="button" id="hbNext">${T(TX.next1)} →</button>`; $('#hbNext').focus({preventScroll:true});
+}
+function hbNext(){
+  const q = R.cur; if (!q.miss && !q.shown) R.once++; R.n++; $('#fb').hidden = false;
+  if (R.n >= R.len) finish(); else ask();
+}
+$('#cards').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled || !R || R.over || R.g !== 'hanabi') return;
+  if (b.dataset.i) hbPick(+b.dataset.i); else if (b.id === 'hbTip') hbTip(); else if (b.id === 'hbFire') hbFire(); else if (b.id === 'hbNext') hbNext();
+});
 /* 數字鍵 */
 $('#kp').innerHTML = [1,2,3,4,5,6,7,8,9].map(d => `<button class="key" type="button" data-k="${d}">${d}</button>`).join('') + `<button class="key t" type="button" data-k="del">${T(TX.del)}</button><button class="key" type="button" data-k="0">0</button><button class="key t okb" type="button" data-k="ok">${T(TX.ok)}</button>`;
 function press(k){
-  if (!R || R.over || R.lock || R.paused || R.g === 'mole') return;
+  if (!R || R.over || R.lock || R.paused || R.g === 'mole' || R.g === 'hanabi') return;
   R.cur.idle = 0;
   if (k === 'del'){ R.typed = R.typed.slice(0, -1); box(''); return; }
   if (k !== 'ok'){ if (R.typed.length < 2) R.typed += k; beep(520, 0, .06); box(''); return; }
@@ -502,7 +617,7 @@ $('#kp').addEventListener('click', e => { const k = e.target.closest('.key'); if
 document.addEventListener('keydown', e => {
   if (!$('#playScr').classList.contains('show') || !R || R.paused) return;
   if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del');
-  else if (e.key === 'Enter' && R.g !== 'mole' && !(e.target.closest && e.target.closest('.top'))){ e.preventDefault(); press('ok'); }
+  else if (e.key === 'Enter' && R.g !== 'mole' && R.g !== 'hanabi' && !(e.target.closest && e.target.closest('.top'))){ e.preventDefault(); press('ok'); }
 });
 /* 暫停：蓋住題目，時間停住；離開：連按兩下 */
 function pause(on){
@@ -513,14 +628,14 @@ function pause(on){
   } else countdown(3, true, 1000);
 }
 $('#pauseBtn').addEventListener('click', () => pause(true));
-document.addEventListener('visibilitychange', () => { if (document.hidden && R && !R.paused) pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && R && !R.paused && R.g !== 'hanabi') pause(true); });
 let arm = 0;
 function disarm(){ clearTimeout(arm); arm = 0; put('#quitBtn', TX.quit); $('#quitBtn').classList.remove('armed'); }
 $('#quitBtn').addEventListener('click', () => {
   if (!arm){ put('#quitBtn', TX.quit2); $('#quitBtn').classList.add('armed'); arm = setTimeout(disarm, 3000); return; }
   toMenu();
 });
-function toMenu(){ disarm(); if (R) R.over = true; R = null; clearInterval(tick); $('#ov').innerHTML = ''; document.body.classList.remove('is-mole'); menu(); show('menuScr'); }
+function toMenu(){ disarm(); if (R) R.over = true; R = null; clearInterval(tick); $('#ov').innerHTML = ''; document.body.classList.remove('is-mole', 'is-hanabi'); $('#fb').hidden = false; menu(); show('menuScr'); }
 
 /* ---------- 結果：只和自己比 ---------- */
 function finish(){
@@ -535,7 +650,7 @@ function finish(){
       const m = medalOf(n, P.b[k]); isNew = m > was; pic = m ? medalPic(m) : '';
       cap = isNew ? TX.gotM.replace('{M}', TX.mname[m]) : m === 3 ? TX.topM : (m ? TX.nextM.replace('{M}', TX.mname[m + 1]) : TX.needM).replace('{S}', num(MEDAL[n][m]));
     }
-  } else { const c = R.g + '|' + P.t.join(''); P.s[c] = stamps(c) + 1; pic = STAMP; isNew = true; cap = P.s[c] > 1 ? TX.stampN.replace('{N}', num(P.s[c])) : TX.stamp; }
+  } else { const c = R.g + '|' + (R.g === 'hanabi' ? HSET[H] : P.t).join(''); P.s[c] = stamps(c) + 1; pic = STAMP; isNew = true; cap = P.s[c] > 1 ? TX.stampN.replace('{N}', num(P.s[c])) : TX.stamp; }
   save();
   put('#dT', TX.fin10); $('#dMe').innerHTML = picOf(who(), 'happy');
   $('#dAw').hidden = !cap; $('#dAw').className = isNew ? 'new' : ''; $('#dAw').innerHTML = pic + T(cap);
@@ -555,17 +670,23 @@ $('#admClear').addEventListener('click', e => {
 });
 /* ---------- 說明、導覽 ---------- */
 const tourOpts = () => ({label:{skip:T(TX.skip), prev:T(TX.prev), next:T(TX.nxt), done:T(TX.fin), ok:T(TX.know)}});
+const hbSteps = () => [
+  {el:'#hq', titleHTML:T(TX.n1), text:T(TX.n1x)},
+  {el:'#scene', titleHTML:T(TX.n2), text:T(TX.n2x)},
+  {el:'#hbFire', titleHTML:T(TX.n3), text:T(TX.n3x)}];
 const tourSteps = () => [
-  {el:'#games', tap:'.g', titleHTML:T(TX.m1), text:T(TX.m1x)},
+  {el:'#games', tap:`.g[data-g=${P.g}]`, titleHTML:T(TX.m1), text:T(TX.m1x)},
   {el:'#rowT', tap:'.num', titleHTML:T(TX.m2), text:T(TX.m2x)},
+  {el:'#rowH', tap:'[data-h]', titleHTML:T(TX.n4), text:T(TX.n4x)},
   {el:'#rowO', tap:'[data-o]', titleHTML:T(TX.mo), text:T(TX.mox)},
   {el:'#rowM', tap:'[data-m]', titleHTML:T(TX.m3), text:T(TX.m3x)}];
 $('#tourBtn').addEventListener('click', () => Tour.run('mulpark', tourSteps(), tourOpts()));
+$('#tour2Btn').addEventListener('click', () => { if (R && !R.cur.fired) Tour.run('mulhanabi', hbSteps(), tourOpts()); });
 $('#slowHelp').addEventListener('click', () => {
   const n = P.t[0], row = `<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:6px">${[1, 2, 3].map(m => `<span style="text-align:center"><span style="display:block;width:56px;margin:0 auto">${medalPic(m)}</span>${T(TX.mname[m])}<br>${T(TX.in.replace('{S}', `{${MEDAL[n][m - 1]}}`))}</span>`).join('')}</div>`;
   Tour.help({titleHTML:T(TX.helpT), text:[TX.helpS, TX.helpH, TX.helpM].map(T).join('<br>') + '<br>' + T(TX.helpN.replace('{A}', `{${n}}`)) + row}, tourOpts());
 });
-put('#tTitle', TX.title); put('#back', TX.back); put('#tourBtn', TX.tour); put('#palTx', TX.pal); put('#lbT', TX.lbT); put('#lbO', TX.lbO); put('#lbM', TX.lbM); put('#goBtn', TX.go);
+put('#tTitle', TX.title); put('#back', TX.back); put('#tourBtn', TX.tour); put('#palTx', TX.pal); put('#lbT', TX.lbT); put('#lbO', TX.lbO); put('#lbM', TX.lbM); put('#lbH', TX.lbH); put('#hNote', TX.hNote); put('#tour2Btn', TX.tour); put('#goBtn', TX.go);
 put('#pauseBtn', TX.pause); put('#again', TX.again); put('#change', TX.change);
 menu(); Tour.auto('mulpark', tourSteps(), tourOpts());
 window.__ok = true;
